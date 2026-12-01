@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 from datetime import timedelta
 
@@ -37,7 +36,13 @@ INSTALLED_APPS = [
     "rest_framework",
     "corsheaders",
     "drf_spectacular",
+
+    # Local applications
+    "accounts",
 ]
+
+# Custom user model
+AUTH_USER_MODEL = "accounts.User"
 
 # Middleware
 MIDDLEWARE = [
