@@ -1,6 +1,8 @@
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.tokens import RefreshToken
 
 User = get_user_model()
 
@@ -56,3 +58,27 @@ class RegisterSerializer(serializers.ModelSerializer):
             password=password,
             **validated_data,
         )
+
+
+class LogoutSerializer(serializers.Serializer):
+    refresh = serializers.CharField(write_only=True)
+
+    def validate_refresh(self, value):
+        try:
+            token = RefreshToken(value)
+
+            if str(token["user_id"]) != str(self.context["request"].user.pk):
+                raise serializers.ValidationError(
+                    "This refresh token does not belong to you."
+                )
+
+            self.token = token
+            return value
+
+        except TokenError:
+            raise serializers.ValidationError(
+                "Invalid or expired refresh token."
+            )
+
+    def save(self, **kwargs):
+        self.token.blacklist()
