@@ -1,34 +1,44 @@
-@"
-# Virtual Environment
-.venv/
-venv/
-# Virtual Environment
-.venv/
-venv/
-env/
-
-# Python cache
+# Python
 __pycache__/
 *.py[cod]
 *$py.class
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
 
 # Django
 *.log
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
-/media
-/staticfiles
+media/
+staticfiles/
 
-# Environment variables & API credentials (Crucial for Gmail/AI keys)
+# Environment variables and secrets
 .env
 .env.*
+!.env.example
 credentials.json
 token.json
 
-# IDEs & OS
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+coverage.xml
+
+# IDEs
 .vscode/
 .idea/
+
+# Operating system
 .DS_Store
 Thumbs.db
-"@ | Set-Content -Path .gitignore -Encoding utf8
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
