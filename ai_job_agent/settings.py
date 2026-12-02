@@ -40,7 +40,6 @@ INSTALLED_APPS = [
 
     # Local applications
     "accounts",
-    "resumes",
 ]
 
 # Custom user model
