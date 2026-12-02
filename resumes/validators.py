@@ -1,4 +1,4 @@
-import fitz
+import pymupdf
 
 from django.core.exceptions import ValidationError
 
@@ -22,7 +22,7 @@ def validate_resume_file(file):
         if not content.startswith(b"%PDF-"):
             raise ValidationError("Invalid PDF file.")
 
-        document = fitz.open(stream=content, filetype="pdf")
+        document = pymupdf.open(stream=content, filetype="pdf")
 
         if document.needs_pass:
             raise ValidationError(
@@ -34,7 +34,7 @@ def validate_resume_file(file):
                 "PDF must contain at least one page."
             )
 
-    except (fitz.FileDataError, RuntimeError, ValueError):
+    except (pymupdf.FileDataError, RuntimeError, ValueError):
         raise ValidationError("The uploaded PDF is corrupted.")
 
     finally:
