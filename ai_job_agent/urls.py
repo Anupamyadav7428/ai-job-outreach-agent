@@ -12,6 +12,9 @@ urlpatterns = [
     # Authentication APIs
     path("api/auth/", include("accounts.urls")),
 
+    # Resume management APIs
+    path("api/resumes/", include("resumes.urls")),
+
     # API documentation
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(
