@@ -145,7 +145,7 @@ def _finalize_email(
         signature_lines.append(f"Portfolio: {contact.portfolio}")
 
     if signature_lines:
-        email.closing = email.closing.rstrip() + "\\n" + "\\n".join(signature_lines)
+        email.closing = email.closing.rstrip() + "\n" + "\n".join(signature_lines)
     return email
 
 
