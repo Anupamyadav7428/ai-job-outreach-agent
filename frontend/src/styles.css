@@ -902,3 +902,25 @@ body { color: #e6edf7; background: #0b1220; }
 .candidate-detail-value a { color: var(--cyan); }
 .candidate-profile .chips { margin-top: 9px; }
 @media (max-width: 640px) { .candidate-overview-grid, .candidate-contact-grid { grid-template-columns: 1fr; } .candidate-item-heading { flex-direction: column; } .candidate-period { text-align: left; white-space: normal; } .candidate-profile { padding: 14px; } }
+
+
+/* Render each candidate skill as a compact, wrapping pill rather than a full-width card. */
+.candidate-chip-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+}
+.candidate-chip-item {
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
+  flex: 0 0 auto;
+}
+.candidate-chip-item .skill-chip {
+  display: inline-flex;
+  width: auto;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
