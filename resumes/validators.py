@@ -1,4 +1,5 @@
 from pathlib import Path
+from io import BytesIO
 
 import pymupdf
 from docx import Document as DocxDocument
@@ -36,7 +37,7 @@ def validate_resume_file(file):
             if not content.startswith(b"PK"):
                 raise ValidationError("Invalid Word document. Upload a valid .docx file.")
             try:
-                word_document = DocxDocument(file)
+                word_document = DocxDocument(BytesIO(content))
                 if not (word_document.paragraphs or word_document.tables):
                     raise ValidationError("The Word document is empty.")
             except ValidationError:
