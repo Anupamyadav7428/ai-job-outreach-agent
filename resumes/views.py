@@ -165,6 +165,12 @@ class GenerateOutreachEmailView(APIView):
                     ],
                     user_id=request.user.pk,
                     resume_hash=resume.file_hash,
+                    employer_name=request_serializer.validated_data.get(
+                        "employer_name", ""
+                    ),
+                    employer_email=request_serializer.validated_data.get(
+                        "employer_email", ""
+                    ),
                 )
             finally:
                 resume.file.close()
