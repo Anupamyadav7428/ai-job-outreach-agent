@@ -2,6 +2,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from .models import Resume
+from .utils import calculate_file_hash
 
 
 class ResumeSerializer(serializers.ModelSerializer):
@@ -42,6 +43,8 @@ class ResumeCreateSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         user = self.context["request"].user
+        uploaded_file = validated_data["file"]
+        file_hash = calculate_file_hash(uploaded_file)
         has_default = Resume.objects.filter(
             user=user,
             is_default=True,
@@ -49,6 +52,7 @@ class ResumeCreateSerializer(serializers.ModelSerializer):
 
         return Resume.objects.create(
             user=user,
+            file_hash=file_hash,
             is_default=not has_default,
             **validated_data,
         )
