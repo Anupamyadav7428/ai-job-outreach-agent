@@ -1,0 +1,107 @@
+"""Safe, lightweight LangChain execution tracing for local development."""
+
+import logging
+import time
+from uuid import uuid4
+
+from langchain_core.callbacks import BaseCallbackHandler
+
+logger = logging.getLogger("ai_job_agent.pipeline")
+
+
+class PipelineLogHandler(BaseCallbackHandler):
+    """Log chain and model lifecycle events without logging prompt contents."""
+
+    def __init__(self, trace_id: str, chain_name: str):
+        self.trace_id = trace_id
+        self.chain_name = chain_name
+        self.started_at = {}
+
+    def _start(self, run_id, label: str):
+        self.started_at[str(run_id)] = time.perf_counter()
+        logger.info("[%s] %s started", self.trace_id, label)
+
+    def _finish(self, run_id, label: str, error=None):
+        started = self.started_at.pop(str(run_id), None)
+        elapsed = time.perf_counter() - started if started else 0
+        if error is None:
+            logger.info("[%s] %s finished in %.2fs", self.trace_id, label, elapsed)
+        else:
+            logger.exception("[%s] %s failed after %.2fs: %s", self.trace_id, label, elapsed, error)
+
+    def on_chain_start(self, serialized, inputs, *, run_id, **kwargs):
+        name = (serialized or {}).get("name") or self.chain_name
+        self._start(run_id, f"chain:{name}")
+
+    def on_chain_end(self, outputs, *, run_id, **kwargs):
+        self._finish(run_id, "chain")
+
+    def on_chain_error(self, error, *, run_id, **kwargs):
+        self._finish(run_id, "chain", error)
+
+    def on_llm_start(self, serialized, prompts, *, run_id, **kwargs):
+        model = (serialized or {}).get("kwargs", {}).get("model") or "LLM"
+        self._start(run_id, f"llm:{model}")
+
+    def on_chat_model_start(self, serialized, messages, *, run_id, **kwargs):
+        model = (serialized or {}).get("kwargs", {}).get("model") or "ChatModel"
+        self._start(run_id, f"chat_model:{model}")
+
+    def on_llm_end(self, response, *, run_id, **kwargs):
+        self._finish(run_id, "LLM")
+
+    def on_llm_error(self, error, *, run_id, **kwargs):
+        self._finish(run_id, "LLM", error)
+
+
+def log_chain_graph(chain, chain_name: str, trace_id: str) -> None:
+    """Print the actual LangChain runnable graph as ASCII when possible."""
+    try:
+        graph_text = chain.get_graph().draw_ascii()
+    except Exception as exc:
+        # The fallback keeps the flow visible if graph rendering dependencies
+        # are unavailable in an existing environment.
+        logger.warning(
+            "[%s] Could not render the LangChain graph (%s). "
+            "Install grandalf to enable graph rendering.",
+            trace_id,
+            exc,
+        )
+        graph_text = (
+            " +------------------+\n"
+            " | ChatPromptTemplate |\n"
+            " +---------+--------+\n"
+            "           |\n"
+            "           v\n"
+            " +---------------------------+\n"
+            " | ChatOllama (structured)   |\n"
+            " +---------------------------+"
+        )
+
+    logger.info(
+        "\n[%s] LANGCHAIN GRAPH :: %s\n%s\n",
+        trace_id,
+        chain_name,
+        graph_text,
+    )
+
+
+def invoke_with_logs(chain, inputs: dict, chain_name: str):
+    """Render the chain graph, invoke it, and log callback lifecycle events."""
+    trace_id = uuid4().hex[:8]
+    log_chain_graph(chain, chain_name, trace_id)
+    callback = PipelineLogHandler(trace_id, chain_name)
+    started = time.perf_counter()
+    logger.info("[%s] Invoking %s", trace_id, chain_name)
+    try:
+        result = chain.invoke(inputs, config={"callbacks": [callback]})
+    except Exception:
+        logger.exception("[%s] %s failed", trace_id, chain_name)
+        raise
+    logger.info(
+        "[%s] %s completed in %.2fs",
+        trace_id,
+        chain_name,
+        time.perf_counter() - started,
+    )
+    return result
