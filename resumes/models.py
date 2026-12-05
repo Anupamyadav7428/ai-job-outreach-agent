@@ -21,6 +21,8 @@ class Resume(models.Model):
         upload_to=resume_upload_path,
         validators=[validate_resume_file],
     )
+    # SHA-256 of the PDF bytes; filename/title are not used for deduplication.
+    file_hash = models.CharField(max_length=64, blank=True, db_index=True)
     is_default = models.BooleanField(default=False)
     uploaded_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -37,3 +39,36 @@ class Resume(models.Model):
 
     def __str__(self):
         return f"{self.title} - {self.user.email}"
+
+
+class ResumeProcessingCache(models.Model):
+    """User-scoped parsed resume data and document embeddings."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="resume_processing_caches",
+    )
+    file_hash = models.CharField(max_length=64)
+    resume_profile = models.JSONField()
+    chunks = models.JSONField(default=list)
+    embeddings = models.JSONField(default=list)
+    extraction_model = models.CharField(max_length=100)
+    embedding_model = models.CharField(max_length=100)
+    pipeline_version = models.CharField(max_length=30, default="1")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "file_hash"],
+                name="unique_user_resume_processing_cache",
+            )
+        ]
+        indexes = [
+            models.Index(fields=["user", "file_hash"]),
+        ]
+
+    def __str__(self):
+        return f"Resume cache {self.file_hash[:12]} for user {self.user_id}"
