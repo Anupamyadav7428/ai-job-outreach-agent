@@ -1,6 +1,7 @@
 """Job-description text splitting and structured extraction."""
 
 import logging
+import os
 
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
@@ -48,7 +49,7 @@ def extract_job_description(text: str) -> tuple[JobDescriptionProfile, list]:
     profile = invoke_structured_with_logs(
         JOB_DESCRIPTION_PROMPT,
         JobDescriptionProfile,
-        {"job_text": job_text[:30000]},
+        {"job_text": job_text[:int(os.getenv("JOB_DESCRIPTION_MAX_EXTRACTION_CHARS", "30000"))]},
         "job_description_profile_extraction",
     )
     logger.info("[job_description] Structured job profile extraction complete")
