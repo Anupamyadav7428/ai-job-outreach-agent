@@ -6,7 +6,7 @@ from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 
 from .llm import get_chat_model
-from .observability import invoke_with_logs, log_step_output
+from .observability import invoke_structured_with_logs, log_step_output
 from .schemas import JobDescriptionProfile
 from .splitters import MultiHeaderSplitter
 
@@ -45,12 +45,24 @@ def extract_job_description(text: str) -> tuple[JobDescriptionProfile, list]:
     )
 
     logger.info("[job_description] Extracting structured JobDescriptionProfile with Ollama")
-    structured_llm = get_chat_model().with_structured_output(JobDescriptionProfile)
-    profile = invoke_with_logs(
-        JOB_DESCRIPTION_PROMPT | structured_llm,
+    profile = invoke_structured_with_logs(
+        JOB_DESCRIPTION_PROMPT,
+        JobDescriptionProfile,
         {"job_text": job_text[:30000]},
         "job_description_profile_extraction",
     )
     logger.info("[job_description] Structured job profile extraction complete")
+    if not any((
+        profile.job_title,
+        profile.company_name,
+        profile.required_skills,
+        profile.preferred_skills,
+        profile.responsibilities,
+        profile.qualifications,
+    )):
+        logger.warning(
+            "[job_description] Model extracted no useful job details. "
+            "Check whether the pasted text contains the actual job description."
+        )
     log_step_output("Validated JobDescriptionProfile", profile.model_dump(mode="json"))
     return profile, chunks
