@@ -74,70 +74,84 @@ Existing resume selection is supported by passing the selected saved resume ID. 
 
 ## Pipeline visualization
 
-The pipeline runs two independent extraction branches concurrently, then joins them for retrieval-grounded email generation:
+The resume branch first checks the SHA-256 cache. A cache hit bypasses PDF parsing, Pydantic resume extraction and document embedding. A cache miss runs those steps once and persists their outputs. Job-description extraction remains fresh for each request.
 
 ```text
-                 +-------------------+
-                 | Selected resume PDF|
-                 +---------+---------+
+              +----------------------+
+              | Selected resume PDF  |
+              +----------+-----------+
+                         |
+                         v
+              +----------------------+
+              | SHA-256 file hash    |
+              +----------+-----------+
+                         |
+                         v
+              +----------------------+
+              | User-scoped DB cache |
+              +-----+-----------+----+
+                    |           |
+              cache hit      cache miss
+                    |           |
+                    |           v
+                    |    +-------------------+
+                    |    | PyMuPDFLoader     |
+                    |    +---------+---------+
+                    |              |
+                    |              v
+                    |    +-------------------+
+                    |    | MultiHeaderSplitter|
+                    |    +---------+---------+
+                    |              |
+                    |              v
+                    |    +-------------------+
+                    |    | Ollama + Pydantic  |
+                    |    | ResumeProfile      |
+                    |    +---------+---------+
+                    |              |
+                    |              v
+                    |    +-------------------+
+                    |    | Ollama document   |
+                    |    | embeddings         |
+                    |    +---------+---------+
+                    |              |
+                    +------+-------+
                            |
-                           v
-                 +-------------------+
-                 |   PyMuPDFLoader   |
-                 +---------+---------+
-                           |
-                           v
-                 +-------------------+
-                 | MultiHeaderSplitter|
-                 +---------+---------+
-                           |
-                           v
-                 +-------------------+
-                 | Ollama + Pydantic |
-                 |   ResumeProfile   |
-                 +---------+---------+
-                           |
-                           |                         +--------------------+
-                           |                         |  Pasted job text   |
-                           |                         +---------+----------+
-                           |                                   |
-                           |                                   v
-                           |                         +--------------------+
-                           |                         | MultiHeaderSplitter|
-                           |                         +---------+----------+
-                           |                                   |
-                           |                                   v
-                           |                         +--------------------+
-                           |                         | Ollama + Pydantic  |
-                           |                         | JobDescriptionProfile|
-                           |                         +---------+----------+
-                           |                                   |
-                           +------------------+----------------+
-                                              |
-                                              v
-                                  +-------------------------+
-                                  | Ollama Embeddings       |
-                                  | InMemoryVectorStore     |
-                                  | Similarity Search (top 5)|
-                                  +------------+------------+
-                                               |
-                                               v
-                                  +-------------------------+
-                                  | Resume context + both   |
-                                  | validated profiles     |
-                                  +------------+------------+
-                                               |
-                                               v
-                                  +-------------------------+
-                                  | Ollama structured chain |
-                                  |      OutreachEmail      |
-                                  +------------+------------+
-                                               |
-                                               v
-                                  +-------------------------+
-                                  | Editable email draft    |
-                                  |       NOT SENT          |
-                                  +-------------------------+
+                           |          +----------------------+
+                           |          | Pasted job text      |
+                           |          +----------+-----------+
+                           |                     |
+                           |                     v
+                           |          +----------------------+
+                           |          | JD extraction        |
+                           |          | JobDescriptionProfile|
+                           |          +----------+-----------+
+                           |                     |
+                           +----------+----------+
+                                      |
+                                      v
+                           +----------------------+
+                           | Embed job query and  |
+                           | rank cached vectors  |
+                           +----------+-----------+
+                                      |
+                                      v
+                           +----------------------+
+                           | Retrieved resume     |
+                           | context + profiles   |
+                           +----------+-----------+
+                                      |
+                                      v
+                           +----------------------+
+                           | Ollama structured   |
+                           | OutreachEmail       |
+                           +----------+-----------+
+                                      |
+                                      v
+                           +----------------------+
+                           | Editable email draft|
+                           |       NOT SENT      |
+                           +----------------------+
 ```
 
 ## Runtime logs and LangChain chain graphs
