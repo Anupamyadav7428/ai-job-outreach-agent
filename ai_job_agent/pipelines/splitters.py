@@ -26,7 +26,7 @@ SECTION_HEADERS = {
 
 _HEADER_LOOKUP = {key.casefold(): value for key, value in SECTION_HEADERS.items()}
 _HEADER_PATTERN = re.compile(
-    r"^\\s{0,4}(?:#{1,3}\\s*)?([A-Za-z][A-Za-z &/’'()_-]{1,55})\\s*:?[ \\t]*$",
+    r"^\s{0,4}(?:#{1,3}\s*)?([A-Za-z][A-Za-z &/’'()_-]{1,55})\s*:?[ \t]*$",
     re.MULTILINE,
 )
 
@@ -38,7 +38,7 @@ class MultiHeaderSplitter:
         self.chunker = RecursiveCharacterTextSplitter(
             chunk_size=chunk_size,
             chunk_overlap=chunk_overlap,
-            separators=["\\n\\n", "\\n", ". ", " ", ""],
+            separators=["\n\n", "\n", ". ", " ", ""],
         )
 
     def split_documents(self, documents: list[Document]) -> list[Document]:
@@ -51,7 +51,7 @@ class MultiHeaderSplitter:
         metadata = dict(metadata or {})
         matches = []
         for match in _HEADER_PATTERN.finditer(text):
-            normalized = re.sub(r"\\s+", " ", match.group(1)).strip().casefold()
+            normalized = re.sub(r"\s+", " ", match.group(1)).strip().casefold()
             if normalized in _HEADER_LOOKUP:
                 matches.append((match.start(), match.end(), _HEADER_LOOKUP[normalized]))
 
