@@ -1,6 +1,7 @@
 from django.urls import path
 
 from .views import (
+    GenerateOutreachEmailView,
     ResumeDetailView,
     ResumeDownloadView,
     ResumeListCreateView,
@@ -9,6 +10,11 @@ from .views import (
 
 urlpatterns = [
     path("", ResumeListCreateView.as_view(), name="resume-list-create"),
+    path(
+        "<int:pk>/generate-email/",
+        GenerateOutreachEmailView.as_view(),
+        name="resume-generate-email",
+    ),
     path("<int:pk>/", ResumeDetailView.as_view(), name="resume-detail"),
     path(
         "<int:pk>/download/",
