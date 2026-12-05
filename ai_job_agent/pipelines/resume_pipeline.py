@@ -116,7 +116,7 @@ def _parse_experience_month(value: str) -> tuple[int, int] | None:
         today = date.today()
         return today.year, today.month
 
-    match = re.fullmatch(r"([A-Za-z]{3,9})\\s+(\\d{4})", token)
+    match = re.fullmatch(r"([A-Za-z]{3,9})\s+(\d{4})", token)
     if match:
         month_name, year = match.groups()
         month_lookup = {name.lower(): number for number, name in enumerate(calendar.month_name) if name}
@@ -124,12 +124,12 @@ def _parse_experience_month(value: str) -> tuple[int, int] | None:
         month = month_lookup.get(month_name.lower())
         return (int(year), month) if month else None
 
-    match = re.fullmatch(r"(\\d{1,2})[/-](\\d{4})", token)
+    match = re.fullmatch(r"(\d{1,2})[/-](\d{4})", token)
     if match:
         month, year = map(int, match.groups())
         return (year, month) if 1 <= month <= 12 else None
 
-    match = re.fullmatch(r"(\\d{4})", token)
+    match = re.fullmatch(r"(\d{4})", token)
     if match:
         return int(match.group(1)), 1
     return None
@@ -139,9 +139,9 @@ def _calculate_total_experience(profile: ResumeProfile) -> None:
     """Calculate the union of explicit experience date ranges, avoiding overlap double-counting."""
     intervals = []
     range_pattern = re.compile(
-        r"(?P<start>(?:[A-Za-z]{3,9}\\.?\\s+\\d{4}|\\d{1,2}[/-]\\d{4}|\\d{4}))"
-        r"\\s*(?:-|–|—|\\bto\\b)\\s*"
-        r"(?P<end>Present|Current|Now|(?:[A-Za-z]{3,9}\\.?\\s+\\d{4})|\\d{1,2}[/-]\\d{4}|\\d{4})",
+        r"(?P<start>(?:[A-Za-z]{3,9}\.?\s+\d{4}|\d{1,2}[/-]\d{4}|\d{4}))"
+        r"\s*(?:-|–|—|\bto\b)\s*"
+        r"(?P<end>Present|Current|Now|(?:[A-Za-z]{3,9}\.?\s+\d{4})|\d{1,2}[/-]\d{4}|\d{4})",
         re.IGNORECASE,
     )
     for item in profile.experience:
