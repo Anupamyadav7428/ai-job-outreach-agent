@@ -37,10 +37,10 @@ do not omit links, shorten them, replace them with profile names, or invent miss
 Also extract all listed skills, every work experience and internship, all projects and their
 technologies/outcomes, complete education details, certifications and achievements. Do not silently drop entries.
 CLASSIFY AND KEEP EMPLOYMENT TYPES SEPARATE:
-- Put each regular full-time job in its own experience entry with experience_type="full_time".
+- Put each regular professional job/employment role in its own experience entry with experience_type="full_time". This includes roles such as Software Development Engineer, Software Engineer, Developer, Analyst, Associate, and similar employee positions unless the resume explicitly identifies them as an internship, part-time role, or contract.
 - Put each internship/trainee internship in its own separate entry with experience_type="internship", even when the resume places it under "Internship", "Training", "Work Experience" or "Professional Experience".
-- Use experience_type="part_time" or "contract" only when the resume explicitly identifies that arrangement; otherwise use "other".
-- Never merge an internship into a full-time job or combine their dates/responsibilities. Preserve the organization, title, exact dates and responsibilities/achievements for every entry.
+- Use experience_type="part_time" or "contract" only when the resume explicitly identifies that arrangement. Use "other" only when the employment arrangement genuinely cannot be determined; do not classify an ordinary professional job as "other" just because the resume does not spell out the words full-time.
+- Never merge an internship into a full-time job or combine their dates/responsibilities. Preserve the organization, title, exact dates, responsibilities and role-specific achievements for every entry.
 For each experience entry, preserve its exact start/end dates in the duration field (for example,
 "Jan 2022 - Present"). Do not replace dates with vague phrases such as "1 year" when actual dates are shown.
 For every education entry, extract the full institution/college name, its address or location only
