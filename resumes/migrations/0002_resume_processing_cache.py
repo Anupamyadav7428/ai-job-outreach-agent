@@ -45,11 +45,4 @@ class Migration(migrations.Migration):
                 name="unique_user_resume_processing_cache",
             ),
         ),
-        migrations.AddIndex(
-            model_name="resumeprocessingcache",
-            index=models.Index(
-                fields=["user", "file_hash"],
-                name="resumes_res_user_id_1a2b3c_idx",
-            ),
-        ),
     ]
