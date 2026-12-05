@@ -10,7 +10,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from .job_description_pipeline import extract_job_description
 from .llm import get_chat_model, get_embeddings
-from .observability import invoke_with_logs
+from .observability import invoke_with_logs, log_step_output
 from .resume_pipeline import extract_resume
 from .schemas import JobDescriptionProfile, OutreachEmail
 
@@ -65,6 +65,10 @@ def _retrieve_relevant_resume_chunks(chunks: list, job: JobDescriptionProfile) -
     logger.info("[retrieval] Running semantic similarity search (top_k=%d)", top_k)
     matches = vector_store.similarity_search(query, k=top_k)
     logger.info("[retrieval] Retrieved %d relevant resume chunk(s)", len(matches))
+    log_step_output("Top retrieved resume chunks", [
+        {"rank": index + 1, "section": item.metadata.get("section", "General"), "text": item.page_content}
+        for index, item in enumerate(matches)
+    ])
     return "\n\n".join(
         f"[Resume section: {item.metadata.get('section', 'General')}]\n{item.page_content}"
         for item in matches
@@ -84,6 +88,7 @@ def generate_outreach_email(
         raise ValueError("Job description cannot be empty.")
 
     logger.info("[pipeline] Starting AI outreach generation")
+    log_step_output("Incoming job description", job_description_text.strip())
     logger.info(
         "[pipeline] Running resume extraction and job-description extraction in parallel"
     )
@@ -95,6 +100,8 @@ def generate_outreach_email(
         job_profile, _job_chunks = job_future.result()
 
     logger.info("[pipeline] Both extraction branches completed")
+    log_step_output("Resume profile passed to retrieval and generation", resume_profile.model_dump(mode="json"))
+    log_step_output("Job profile passed to retrieval and generation", job_profile.model_dump(mode="json"))
     resume_context = _retrieve_relevant_resume_chunks(resume_chunks, job_profile)
 
     logger.info("[pipeline] Generating structured OutreachEmail draft with Ollama")
@@ -109,6 +116,7 @@ def generate_outreach_email(
         "personalized_outreach_email_generation",
     )
     logger.info("[pipeline] Outreach email draft generated (not sent)")
+    log_step_output("Final generated outreach email draft", email.model_dump(mode="json"))
 
     return {
         "resume_profile": resume_profile.model_dump(mode="json"),
