@@ -6,7 +6,7 @@ The AI layer is implemented with LangChain and a local Ollama server. It has two
 
 1. **Resume pipeline**: saved PDF -> LangChain PyMuPDFLoader -> MultiHeaderSplitter -> Ollama structured extraction -> ResumeProfile.
 2. **Job-description pipeline**: pasted job description -> MultiHeaderSplitter -> Ollama structured extraction -> JobDescriptionProfile.
-3. **Email pipeline**: runs the two extraction pipelines concurrently, embeds the resume chunks with Ollama embeddings, retrieves the most relevant resume passages with InMemoryVectorStore, and asks Ollama for an OutreachEmail draft using both validated profiles and the retrieved passages.
+3. **Email pipeline**: looks up the user's resume-processing cache while extracting the job description concurrently. It reuses cached resume profile/chunks/document embeddings when possible, embeds the new job-specific query, ranks resume chunks by cosine similarity, and asks Ollama for an OutreachEmail draft.
 
 The email is returned as a draft. No email is sent.
 
@@ -58,12 +58,16 @@ The endpoint only uses resumes owned by the authenticated user. It returns:
 - `job_description_profile`: structured job requirements.
 - `email`: subject, greeting, body, closing and matched skills.
 
-Existing resume selection is supported by passing the selected saved resume ID. Uploading a new resume and then calling the same endpoint is also supported.
+Existing resume selection is supported by passing the selected saved resume ID. Uploading a new resume and then calling the same endpoint is also supported. The response includes `resume_cache_hit` to indicate whether the saved resume's extraction and document embeddings were reused.
 
 ## Notes
 
 - MultiHeaderSplitter is a small project-local LangChain splitter because LangChain does not provide a class with that exact name. It recognizes common resume/job headings, attaches section metadata, and uses RecursiveCharacterTextSplitter for long sections.
-- InMemoryVectorStore is currently built in memory for each email-generation request. Persisting parsed profiles and indexes can be added as a later optimization.
+- Resume uploads are fingerprinted with SHA-256 over the PDF bytes, not the filename. A user's cache stores the validated `ResumeProfile`, section chunks, and resume document embeddings. The cache is user-scoped so one account never reuses another account's private resume data.
+- Re-uploading identical PDF bytes under any filename reuses the cached extraction and document embeddings. A changed PDF gets a different hash and is processed again.
+- Resume document embeddings are persisted in the Django database as JSON for this initial implementation. For a large production corpus, move vectors to pgvector or a dedicated vector database.
+- The job-description profile, query embedding, retrieved chunks, alignment and email draft remain job-specific. A new job description therefore triggers a fresh query embedding and email generation, but not a repeat embedding of the resume chunks.
+- Cache entries are invalidated when the last saved resume with that content hash is deleted. Extraction/embedding model names and a pipeline version are recorded to prevent incompatible cached results from being reused.
 - Scanned/image-only PDFs need OCR; PyMuPDF text extraction alone cannot read text that exists only inside page images.
 - If the Ollama chat or embedding model is unavailable, the API returns a gateway error and logs the underlying exception on the server.
 
@@ -163,7 +167,8 @@ INFO | ai_job_agent.pipeline | [job_description] Split complete: 3 chunk(s), 125
 INFO | ai_job_agent.pipeline | [1a2b3c4d] Invoking resume_profile_extraction
 INFO | ai_job_agent.pipeline | [1a2b3c4d] chat_model:qwen3.5:4b started
 INFO | ai_job_agent.pipeline | [1a2b3c4d] LLM finished in 8.42s
-INFO | ai_job_agent.pipeline | [retrieval] Building in-memory vector index from 7 resume chunk(s)
+INFO | ai_job_agent.pipeline | [resume-cache] HIT user=12 hash=abc123...; reusing profile, 7 chunks and 7 document embeddings
+INFO | ai_job_agent.pipeline | [retrieval] Embedding job-specific query and comparing it with 7 cached resume vectors
 INFO | ai_job_agent.pipeline | [retrieval] Retrieved 5 relevant resume chunk(s)
 INFO | ai_job_agent.pipeline | [pipeline] Outreach email draft generated (not sent)
 ```
