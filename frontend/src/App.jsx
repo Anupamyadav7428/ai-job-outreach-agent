@@ -103,6 +103,7 @@ function App() {
   const [resumes, setResumes] = useState([]);
   const [selectedId, setSelectedId] = useState("");
   const [jobDescription, setJobDescription] = useState("");
+  const [recipientEmail, setRecipientEmail] = useState("");
   const [activeTab, setActiveTab] = useState("compose");
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
@@ -133,8 +134,9 @@ function App() {
 
   async function uploadResume(file) {
     if (!file) return;
-    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) { setError("Please upload a PDF resume."); return; }
-    const title = file.name.replace(/\.pdf$/i, "");
+    const extension = file.name.split(".").pop()?.toLowerCase();
+    if (!["pdf", "docx"].includes(extension)) { setError("Please upload a PDF or Word document (.docx). Legacy .doc files are not supported."); return; }
+    const title = file.name.replace(/\.(pdf|docx)$/i, "");
     const data = new FormData(); data.append("title", title); data.append("file", file);
     setUploading(true); setError(""); setNotice("");
     try {
@@ -155,10 +157,11 @@ function App() {
   }
   async function generate() {
     if (!selectedId) { setError("Upload or select a resume first."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail.trim())) { setError("Enter a valid HR or recruiter email address."); return; }
     if (jobDescription.trim().length < 30) { setError("Add a job description with at least 30 characters."); return; }
     setLoading(true); setError(""); setNotice(""); setResult(null); setEditedEmail(null);
     try {
-      const data = await api(`/resumes/${selectedId}/generate-email/`, { method: "POST", body: JSON.stringify({ job_description: jobDescription.trim() }) });
+      const data = await api(`/resumes/${selectedId}/generate-email/`, { method: "POST", body: JSON.stringify({ job_description: jobDescription.trim(), employer_email: recipientEmail.trim() }) });
       setResult(data); setEditedEmail(data.email); setActiveTab("compose"); setNotice("Your personalized email draft is ready.");
     } catch (err) { setError(err.message); }
     finally { setLoading(false); }
@@ -206,11 +209,12 @@ function App() {
             <section className="glass-card compose-card">
               <div className="section-heading"><div><div className="section-kicker">01 / START WITH YOUR STORY</div><h2>Build your outreach</h2><p>Choose the resume you want to put forward.</p></div><div className="step-icon"><FileText size={19}/></div></div>
               <div className="resume-select-wrap"><div className="input-label">SELECT A RESUME</div><div className="select-row"><div className="select-icon"><FileText size={19}/></div><select value={selectedId} onChange={e => setSelectedId(e.target.value)} disabled={!resumes.length}><option value="">{resumes.length ? "Choose a saved resume" : "No resumes uploaded yet"}</option>{resumes.map(r => <option key={r.id} value={r.id}>{r.title}{r.is_default ? " · Default" : ""}</option>)}</select><ChevronDown className="select-chevron" size={17}/></div>{selectedResume && <div className="selected-meta"><span><CheckCircle2 size={14}/> Selected</span><span>{selectedResume.file_name}</span><span>{selectedResume.is_default ? "Default resume" : "Saved resume"}</span></div>}</div>
-              <div className="upload-inline"><div className="upload-symbol"><CloudUpload size={19}/></div><div><strong>Need to add a different resume?</strong><span>PDF only · Keep multiple versions for different roles.</span></div><label className="btn btn-secondary upload-btn">{uploading ? <LoaderCircle className="spin" size={15}/> : <Plus size={16}/>} Upload PDF<input type="file" accept="application/pdf,.pdf" onChange={e => {uploadResume(e.target.files?.[0]);e.target.value="";}} hidden disabled={uploading}/></label></div>
+              <div className="upload-inline"><div className="upload-symbol"><CloudUpload size={19}/></div><div><strong>Need to add a different resume?</strong><span>PDF or DOCX · Keep multiple versions for different roles.</span></div><label className="btn btn-secondary upload-btn">{uploading ? <LoaderCircle className="spin" size={15}/> : <Plus size={16}/>} Upload resume<input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" onChange={e => {uploadResume(e.target.files?.[0]);e.target.value="";}} hidden disabled={uploading}/></label></div>
               <div className="section-divider"/>
               <div className="section-heading jd-heading"><div><div className="section-kicker">02 / THE OPPORTUNITY</div><h2>Paste the job description</h2><p>Give the AI the context it needs to make your message relevant.</p></div><div className="step-icon purple"><BriefcaseBusiness size={19}/></div></div>
+              <label className="recipient-field"><span><Mail size={14}/> RECIPIENT EMAIL (HR / RECRUITER)</span><input type="email" value={recipientEmail} onChange={e => setRecipientEmail(e.target.value)} placeholder="hr@company.com" autoComplete="email" required/></label>
               <label className="textarea-wrap"><textarea value={jobDescription} onChange={e => setJobDescription(e.target.value)} placeholder={"Paste the role, responsibilities and requirements here…\n\nThe more context you share, the more specific your outreach can be."} maxLength={20000}/><span className="textarea-footer"><span><ShieldCheck size={13}/> Your job description is used only to generate this draft.</span><span>{jobDescription.length.toLocaleString()} / 20,000</span></span></label>
-              <div className="generate-row"><div className="generate-note"><Sparkles size={16}/><span>Resume + role analysis <b>·</b> Personalized draft</span></div><button className="btn btn-primary generate-btn" onClick={generate} disabled={loading || !resumes.length || jobDescription.trim().length < 30}>{loading ? <><LoaderCircle className="spin" size={17}/> Building your draft…</> : <><WandSparkles size={17}/> Generate outreach <ArrowRight size={16}/></>}</button></div>
+              <div className="generate-row"><div className="generate-note"><Sparkles size={16}/><span>Resume + role analysis <b>·</b> Personalized draft</span></div><button className="btn btn-primary generate-btn" onClick={generate} disabled={loading || !resumes.length || jobDescription.trim().length < 30 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail.trim())}>{loading ? <><LoaderCircle className="spin" size={17}/> Building your draft…</> : <><WandSparkles size={17}/> Generate outreach <ArrowRight size={16}/></>}</button></div>
             </section>
             {result && <ResultPanel result={result} email={editedEmail || result.email} setEmail={setEditedEmail} copyDraft={copyDraft} copied={copied}/>}
           </div>
@@ -227,20 +231,61 @@ function App() {
 }
 
 function ResumeLibrary({ resumes, selectedId, setSelectedId, uploadResume, uploading, deleteResume, setDefault }) {
-  return <section className="glass-card library-card"><div className="library-head"><div><div className="section-kicker">YOUR DOCUMENTS</div><h2>Resume library</h2><p>Choose a version for each role, or upload a new one.</p></div><label className="btn btn-primary upload-main">{uploading ? <LoaderCircle className="spin" size={16}/> : <Plus size={16}/>} Add resume<input type="file" accept="application/pdf,.pdf" hidden disabled={uploading} onChange={e => {uploadResume(e.target.files?.[0]);e.target.value="";}}/></label></div>
-    {!resumes.length ? <div className="empty-state"><div className="empty-icon"><FileText size={27}/></div><h3>Your library is ready for its first resume.</h3><p>Upload a PDF to start creating outreach tailored to your experience.</p><label className="btn btn-primary">{uploading ? "Uploading…" : "Upload your resume"}<input type="file" accept="application/pdf,.pdf" hidden onChange={e => {uploadResume(e.target.files?.[0]);e.target.value="";}}/></label></div> :
+  return <section className="glass-card library-card"><div className="library-head"><div><div className="section-kicker">YOUR DOCUMENTS</div><h2>Resume library</h2><p>Choose a version for each role, or upload a new one.</p></div><label className="btn btn-primary upload-main">{uploading ? <LoaderCircle className="spin" size={16}/> : <Plus size={16}/>} Add resume<input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden disabled={uploading} onChange={e => {uploadResume(e.target.files?.[0]);e.target.value="";}}/></label></div>
+    {!resumes.length ? <div className="empty-state"><div className="empty-icon"><FileText size={27}/></div><h3>Your library is ready for its first resume.</h3><p>Upload a PDF or DOCX to start creating outreach tailored to your experience.</p><label className="btn btn-primary">{uploading ? "Uploading…" : "Upload your resume"}<input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={e => {uploadResume(e.target.files?.[0]);e.target.value="";}}/></label></div> :
       <div className="resume-list">{resumes.map(r => <article className={String(selectedId) === String(r.id) ? "resume-item chosen" : "resume-item"} key={r.id}><div className="resume-file-icon"><FileText size={21}/></div><div className="resume-info"><div className="resume-title-row"><strong>{r.title}</strong>{r.is_default && <span className="default-tag"><Check size={12}/> DEFAULT</span>}</div><span>{r.file_name} <i>·</i> Added {new Date(r.uploaded_at).toLocaleDateString()}</span></div><div className="resume-actions"><button className={String(selectedId) === String(r.id) ? "btn btn-selected" : "btn btn-secondary"} onClick={() => setSelectedId(String(r.id))}>{String(selectedId) === String(r.id) ? <><Check size={14}/> Selected</> : "Select"}</button>{!r.is_default && <button className="icon-btn" title="Set as default" onClick={() => setDefault(r.id)}><CheckCircle2 size={17}/></button>}<button className="icon-btn danger-hover" title="Delete resume" onClick={() => deleteResume(r.id)}><Trash2 size={17}/></button></div></article>)}</div>}
     <div className="library-note"><ShieldCheck size={15}/> Your resumes are private and only visible to your account.</div>
   </section>;
 }
 
+function DetailList({ title, items, renderItem, inline = false }) {
+  if (!Array.isArray(items) || !items.length) return null;
+  return <section className={inline ? "candidate-section candidate-section-inline" : "candidate-section"}>
+    <div className="candidate-section-head"><h3>{title}</h3><span>{items.length}</span></div>
+    <div className={inline ? "candidate-chip-list" : "candidate-section-content"}>{items.map((item, index) => inline
+      ? <span className="candidate-chip-item" key={index}>{renderItem(item, index)}</span>
+      : <article className="candidate-detail-item" key={index}>{renderItem(item, index)}</article>)}</div>
+  </section>;
+}
+
+function DetailValue({ label, value }) {
+  if (value === null || value === undefined || value === "") return null;
+  return <div className="candidate-detail-value"><span>{label}</span><strong>{String(value)}</strong></div>;
+}
+
 function ResultPanel({ result, email, setEmail, copyDraft, copied }) {
   const job = result.job_description_profile || {};
   const resume = result.resume_profile || {};
+  const contact = resume.contact || {};
   const update = (key) => e => setEmail(prev => ({ ...prev, [key]: e.target.value }));
-  return <section className="glass-card result-card"><div className="result-head"><div><div className="section-kicker">03 / YOUR FIRST IMPRESSION</div><h2>Your outreach draft</h2><p>Review the details, make it sound like you, then copy when you're ready.</p></div><span className="draft-badge"><span className="pulse-dot"/> DRAFT READY</span></div>
-    <div className="analysis-grid"><div className="analysis-box"><span className="analysis-label"><UserRound size={14}/> CANDIDATE</span><strong>{resume.contact?.name || email?.candidate_name || "Your profile"}</strong><small>{resume.contact?.email || "From your resume"}</small></div><div className="analysis-box"><span className="analysis-label"><BriefcaseBusiness size={14}/> ROLE DETECTED</span><strong>{job.job_title || "Target role"}</strong><small>{job.company_name || job.location || "Company details not detected"}</small></div></div>
-    {!!(email?.matched_skills?.length) && <div className="skill-match"><span>SKILL ALIGNMENT</span><div className="chips">{email.matched_skills.map(skill => <span className="skill-chip" key={skill}><Check size={12}/>{skill}</span>)}</div></div>}
+  const contactLinks = [
+    ["LinkedIn", contact.linkedin], ["GitHub", contact.github], ["Portfolio", contact.portfolio]
+  ].filter(([, value]) => value);
+  const hasContact = contact.name || contact.email || contact.phone || contactLinks.length;
+  return <section className="glass-card result-card">
+    <div className="result-head"><div><div className="section-kicker">03 / YOUR FIRST IMPRESSION</div><h2>Your outreach draft</h2><p>Review the complete candidate profile and generated message before copying.</p></div><span className="draft-badge"><span className="pulse-dot"/> DRAFT READY</span></div>
+
+    <section className="candidate-profile">
+      <div className="candidate-profile-title"><div><div className="section-kicker">CANDIDATE PROFILE</div><h2>{contact.name || email?.candidate_name || "Candidate details"}</h2><p>{resume.professional_summary || "No professional summary was detected in this resume."}</p></div></div>
+      <div className="candidate-overview-grid">
+        <div className="candidate-overview-card"><span className="analysis-label"><UserRound size={14}/> TOTAL EXPERIENCE</span><strong>{resume.total_experience_label || "Not available"}</strong><small>{resume.total_experience_months != null ? `${resume.total_experience_months} months calculated from listed dates` : "Could not calculate from explicit resume dates"}</small></div>
+        <div className="candidate-overview-card"><span className="analysis-label"><BriefcaseBusiness size={14}/> TARGET ROLE</span><strong>{job.job_title || "Not detected"}</strong><small>{[job.company_name, job.location].filter(Boolean).join(" · ") || "Company and location not detected"}</small></div>
+      </div>
+
+      {hasContact && <section className="candidate-section"><div className="candidate-section-head"><h3>Contact information</h3></div><div className="candidate-contact-grid">
+        <DetailValue label="Email" value={contact.email}/><DetailValue label="Phone" value={contact.phone}/>
+        {contactLinks.map(([label, value]) => <div className="candidate-detail-value" key={label}><span>{label}</span><a href={value} target="_blank" rel="noreferrer">{value}</a></div>)}
+      </div></section>}
+
+      <DetailList title="Skills" items={resume.skills} inline renderItem={skill => <span className="skill-chip">{skill}</span>}/>
+      <DetailList title="Experience (including internships)" items={resume.experience} renderItem={item => <><div className="candidate-item-heading"><div><h4>{item.role || "Role not specified"}</h4><p>{item.company || "Company not specified"}</p></div><span className="candidate-period">{item.duration || "Dates not specified"}</span></div>{item.responsibilities?.length > 0 && <><b className="candidate-subheading">Responsibilities</b><ul>{item.responsibilities.map((v,i)=><li key={i}>{v}</li>)}</ul></>}{item.achievements?.length > 0 && <><b className="candidate-subheading">Achievements</b><ul>{item.achievements.map((v,i)=><li key={i}>{v}</li>)}</ul></>}</>}/>
+      <DetailList title="Education" items={resume.education} renderItem={item => <><div className="candidate-item-heading"><div><h4>{[item.degree, item.field_of_study].filter(Boolean).join(" · ") || "Qualification not specified"}</h4><p>{item.institution || "Institution not specified"}</p></div><span className="candidate-period">{[item.start_year, item.end_year || item.graduation_year].filter(Boolean).join(" – ") || "Period not specified"}</span></div>{item.institution_address && <p className="candidate-description">{item.institution_address}</p>}{item.grade && <p className="candidate-description">Grade: {item.grade}</p>}</>}/>
+      <DetailList title="Projects" items={resume.projects} renderItem={item => <><div className="candidate-item-heading"><h4>{item.name || "Project"}</h4></div>{item.description && <p className="candidate-description">{item.description}</p>}{item.technologies?.length > 0 && <div className="chips">{item.technologies.map((v,i)=><span className="skill-chip" key={i}>{v}</span>)}</div>}{item.outcomes?.length > 0 && <ul>{item.outcomes.map((v,i)=><li key={i}>{v}</li>)}</ul>}</>}/>
+      <DetailList title="Certifications" items={resume.certifications} renderItem={item => <span>{item}</span>}/>
+      <DetailList title="Achievements & awards" items={resume.achievements} renderItem={item => <span>{item}</span>}/>
+    </section>
+
+    {!!email?.matched_skills?.length && <div className="skill-match"><span>SKILL ALIGNMENT WITH THIS ROLE</span><div className="chips">{email.matched_skills.map(skill => <span className="skill-chip" key={skill}><Check size={12}/>{skill}</span>)}</div></div>}
     <div className="email-editor"><div className="editor-top"><span><Mail size={15}/> EMAIL COMPOSER</span><span className="editable-label">EDITABLE DRAFT</span></div><label className="editor-field"><span>SUBJECT</span><input value={email?.subject || ""} onChange={update("subject")}/></label><label className="editor-field"><span>MESSAGE</span><textarea value={[email?.greeting, email?.email_body, email?.closing, email?.candidate_name].filter(Boolean).join("\n\n")} onChange={e => {const parts=e.target.value.split(/\n\s*\n/);setEmail(prev=>({...prev,greeting:parts[0]||"",email_body:parts.slice(1,-2).join("\n\n")||parts[1]||"",closing:parts.length>2?parts[parts.length-2]:"",candidate_name:parts.length>1?parts[parts.length-1]:""}));}} rows={11}/></label><div className="editor-actions"><span><ShieldCheck size={14}/> Nothing is sent from this workspace.</span><button className="btn btn-primary" onClick={copyDraft}>{copied ? <><Check size={16}/> Copied</> : <><Clipboard size={16}/> Copy email</>}</button></div></div>
     {!!email?.personalization_points?.length && <div className="personalization"><strong><Sparkles size={15}/> Why this message is personal</strong><ul>{email.personalization_points.map((p,i)=><li key={i}>{p}</li>)}</ul></div>}
   </section>;

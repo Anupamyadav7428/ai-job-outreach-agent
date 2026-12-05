@@ -10,7 +10,7 @@ from typing import BinaryIO
 from langchain_core.prompts import ChatPromptTemplate
 
 from .job_description_pipeline import extract_job_description
-from .llm import get_embeddings
+from .llm import get_email_model, get_embeddings
 from .observability import invoke_structured_with_logs, log_step_output
 from .resume_pipeline import get_or_process_resume
 from .schemas import JobDescriptionProfile, OutreachEmail
@@ -24,17 +24,36 @@ EMAIL_PROMPT = ChatPromptTemplate.from_messages(
 
 IDENTITY AND ROLE DEFINITIONS — FOLLOW THESE STRICTLY:
 - CANDIDATE / EMPLOYEE / SENDER: the person whose resume is uploaded. This person is applying for the job and is sending the email. Their name and career details come only from the Candidate Profile.
-- EMPLOYER / RECRUITER / RECIPIENT: the person the candidate is contacting about the job. Their contact name and email come only from the explicitly supplied Employer Details. They are the recipient, never the sender.
+- EMPLOYER / RECRUITER / RECIPIENT: the person or hiring team the candidate is contacting about the job. A recruiter name may come from explicitly entered Employer Details or a clearly identified recruiter/hiring contact in the job description. They are the recipient, never the sender.
 - The candidate and employer are two different people. NEVER swap their names, email addresses, or roles.
 - The candidate's name must NEVER appear in the greeting or be addressed as the recipient. For example, if the candidate is Anupam Yadav, NEVER write "Hi Anupam" or "Hello Anupam".
-- The greeting addresses ONLY the employer/recruiter. Use "Hi {employer_name}," when an employer name is supplied; otherwise use "Hello,".
+- The greeting addresses ONLY the employer/recruiter. If a recruiter/hiring contact's personal name is explicitly available, use a natural greeting such as "Hi [First Name]," or "Dear [Full Name],". If no individual name is available, use "Dear Hiring Team,". Never guess a name or address the candidate.
 - The candidate is the sender. Use the candidate's name only in the separate candidate_name field, not as the greeting, recipient, or a person being addressed.
 - The employer's email is the recipient email. Never put the candidate's email in the recipient field.
 - The company is the employer's organization, not the candidate's previous employer. Do not confuse current/past employers listed in the resume with the hiring company.
 
 Use only facts explicitly present in the candidate profile and retrieved resume context for the candidate's qualifications. Use the explicitly supplied employer details for recipient identity. Connect relevant experience to the job requirements without exaggeration.
+IMPORTANT EXPERIENCE REQUIREMENT:
+- The candidate profile includes total_experience_label, calculated from the union of dated work and internship periods; overlapping roles are not double-counted.
+- When total_experience_label is present, you MUST explicitly state the candidate's total experience in the email body using the exact calculated label. Do not omit it. Place it naturally in the opening paragraph and connect it to the most relevant role.
+- Support that statement with the most relevant employer and role from the experience list. Include internships where relevant, but do not misrepresent an internship as full-time employment.
+- If total_experience_label is null, do not estimate years of experience or invent a number. Describe the actual roles and dates instead.
 Never invent a company, recipient, contact detail, skill, achievement, employer,
 duration, qualification, project, or link.
+
+HUMAN, JOB-SPECIFIC OUTREACH — THIS IS THE MOST IMPORTANT WRITING REQUIREMENT:
+- Write like a thoughtful person contacting a recruiter, not like an AI-generated cover letter or a resume summary.
+- Make the email clearly about THIS exact job description. Use the advertised job title and hiring company when available.
+- Identify the 2–3 strongest overlaps between the job requirements and the candidate's verified experience, projects, and skills. Explain the connection naturally (what the candidate has actually built or done and why it is relevant to this role).
+- Prefer concrete evidence from the resume: a relevant responsibility, project, achievement, technology used, or outcome. Do not merely repeat a long list of keywords from the job description.
+- Prioritize required skills and core responsibilities over preferred skills. Mention only skills the candidate genuinely has; never claim a missing requirement.
+- If the candidate has a close but not exact match, describe the transferable experience honestly instead of pretending it is an exact match.
+- Start with a specific, engaging reason for reaching out. Avoid generic openings such as "I am writing to express my interest", "I am the perfect fit", "I came across your esteemed organization", or "I believe I would be an asset".
+- Sound warm, confident, respectful, and conversational. Use simple natural language, varied sentence structure, and a genuine tone. Avoid buzzwords, exaggerated praise, robotic phrases, and overconfident claims.
+- Keep the body concise (roughly 100–150 words, excluding greeting and signature) and easy to scan in 2–3 short paragraphs.
+- Include a polite, low-pressure call to action, such as asking whether the recruiter would be open to discussing the role or reviewing the candidate's profile.
+- Make the subject specific and useful: include the role title and, when available, one relevant candidate strength. Avoid clickbait and generic subjects like "Job Application" or "Exciting Opportunity".
+- Do not force every resume detail into the email. Relevance and credibility matter more than completeness.
 
 CRITICAL OUTPUT STYLE:
 - Write plain text only. Do not use Markdown, bold, italics, headings, bullets,
@@ -43,7 +62,7 @@ CRITICAL OUTPUT STYLE:
 - Never output placeholders or bracketed text such as [Company Name], [Your Name],
   [LinkedIn URL], [GitHub], or [Recipient Name].
 - If company_name is missing, do not mention a company or write a company placeholder.
-- The greeting must address the employer/recruiter only. If employer_name is missing, use exactly "Hello,". Never use the candidate's name in the greeting.
+- The greeting must address the employer/recruiter only. Use the explicitly supplied recruiter name or clearly identified contact name from the job description when available; otherwise use exactly "Dear Hiring Team,". Never use the candidate's name in the greeting.
 - Do not repeat the greeting or address the candidate inside email_body; greeting is a separate field.
 - If the candidate's name is missing, leave candidate_name empty. Do not use
   "Candidate", "Your Name", or any other substitute.
@@ -122,10 +141,16 @@ def _finalize_email(
     email.candidate_name = (resume_profile.contact.name or "").strip()
     email.recipient = employer_email or None
 
-    # Set the greeting in code so the model cannot accidentally address the
-    # candidate (the sender) instead of the employer (the recipient).
-    safe_employer_name = (employer_name or "").strip()
-    email.greeting = f"Hi {safe_employer_name}," if safe_employer_name else "Hello,"
+    # Prefer a recruiter name entered by the user; otherwise use a name
+    # explicitly extracted from the job description. Never guess a contact.
+    safe_employer_name = (
+        employer_name or getattr(job_profile, "recipient_name", None) or ""
+    ).strip()
+    email.greeting = (
+        f"Hi {safe_employer_name.split()[0]},"
+        if safe_employer_name
+        else "Dear Hiring Team,"
+    )
 
     if not email.closing:
         email.closing = "Best regards,"
@@ -267,10 +292,11 @@ def generate_outreach_email(
     log_step_output("Resume profile passed to retrieval and generation", resume_profile.model_dump(mode="json"))
     log_step_output("Job profile passed to retrieval and generation", job_profile.model_dump(mode="json"))
     # Employer contact details are supplied by the candidate in the request.
-    # They take precedence over anything the model may extract from pasted text.
+    # User-entered contact details take precedence. If no recruiter name was
+    # entered, retain a clearly identified contact extracted from the JD.
     employer_name = (employer_name or "").strip()
     employer_email = (employer_email or "").strip()
-    job_profile.recipient_name = employer_name or None
+    job_profile.recipient_name = employer_name or job_profile.recipient_name
     job_profile.recipient_email = employer_email or None
 
     resume_context = _retrieve_relevant_resume_chunks(
@@ -291,6 +317,7 @@ def generate_outreach_email(
             "resume_context": resume_context or "No additional passages were retrieved.",
         },
         "personalized_outreach_email_generation",
+        model=get_email_model(),
     )
     email = _finalize_email(
         email,

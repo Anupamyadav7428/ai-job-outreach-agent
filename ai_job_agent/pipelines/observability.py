@@ -122,15 +122,17 @@ def invoke_with_logs(chain, inputs: dict, chain_name: str):
     return result
 
 
-def invoke_structured_with_logs(prompt, schema, inputs: dict, chain_name: str):
+def invoke_structured_with_logs(prompt, schema, inputs: dict, chain_name: str, model=None):
     """Invoke Ollama structured output while retaining raw diagnostics.
 
-    include_raw=True prevents LangChain's output parser from hiding the actual
-    model response behind an immediate JSONDecodeError.
+    Extraction uses the deterministic model by default. Callers may supply a
+    task-specific model, such as the slightly warmer email-generation model.
+    include_raw=True keeps raw diagnostics when parsing fails.
     """
-    from .llm import get_chat_model
+    from .llm import get_extraction_model
 
-    structured_model = get_chat_model().with_structured_output(
+    selected_model = model or get_extraction_model()
+    structured_model = selected_model.with_structured_output(
         schema,
         method="json_schema",
         include_raw=True,
