@@ -21,11 +21,14 @@ class Project(BaseModel):
 
 
 class Education(BaseModel):
-    degree: Optional[str] = Field(default=None, description="Degree, diploma, or qualification pursued or completed.")
-    institution: Optional[str] = Field(default=None, description="College, university, or educational institution name.")
-    start_year: Optional[str] = Field(default=None, description="Year the candidate started this qualification, only when explicitly stated in the resume.")
-    end_year: Optional[str] = Field(default=None, description="Year the candidate completed or expects to complete this qualification, only when explicitly stated.")
+    degree: Optional[str] = Field(default=None, description="Exact degree, diploma, or qualification pursued or completed, e.g. B.Tech, B.Sc, MBA.")
+    field_of_study: Optional[str] = Field(default=None, description="Major, specialization, branch, or subject such as Computer Science or Artificial Intelligence, only when stated.")
+    institution: Optional[str] = Field(default=None, description="Full college, university, school, or educational institution name.")
+    institution_address: Optional[str] = Field(default=None, description="College or institution address/location exactly as provided in the resume, including city, state, or country when present. Do not guess or look it up.")
+    start_year: Optional[str] = Field(default=None, description="Start year or start date of this qualification, exactly as stated.")
+    end_year: Optional[str] = Field(default=None, description="Completion or expected completion year/date, exactly as stated.")
     graduation_year: Optional[str] = Field(default=None, description="Graduation or expected graduation year exactly as stated; use this as the end year when appropriate.")
+    grade: Optional[str] = Field(default=None, description="CGPA, GPA, percentage, class/division, or grade exactly as stated in the resume.")
 
 
 class TimelineGap(BaseModel):
