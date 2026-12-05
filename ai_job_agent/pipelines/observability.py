@@ -27,7 +27,7 @@ class PipelineLogHandler(BaseCallbackHandler):
         if error is None:
             logger.info("[%s] %s finished in %.2fs", self.trace_id, label, elapsed)
         else:
-            logger.exception("[%s] %s failed after %.2fs: %s", self.trace_id, label, elapsed, error)
+            logger.error("[%s] %s failed after %.2fs: %s", self.trace_id, label, elapsed, error)
 
     def on_chain_start(self, serialized, inputs, *, run_id, **kwargs):
         name = (serialized or {}).get("name") or self.chain_name
