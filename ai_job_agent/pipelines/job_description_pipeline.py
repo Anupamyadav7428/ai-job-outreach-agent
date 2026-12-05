@@ -5,7 +5,7 @@ import logging
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 
-from .llm import get_chat_model
+
 from .observability import invoke_structured_with_logs, log_step_output
 from .schemas import JobDescriptionProfile
 from .splitters import MultiHeaderSplitter
