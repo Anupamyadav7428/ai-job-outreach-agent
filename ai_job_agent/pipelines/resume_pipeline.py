@@ -9,7 +9,7 @@ from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_core.prompts import ChatPromptTemplate
 
 from .llm import get_chat_model
-from .observability import invoke_with_logs
+from .observability import invoke_with_logs, log_step_output
 from .schemas import ResumeProfile
 from .splitters import MultiHeaderSplitter
 
@@ -61,6 +61,10 @@ def extract_resume(source: str | Path | BinaryIO) -> tuple[ResumeProfile, list]:
     logger.info("[resume] Loading PDF with PyMuPDFLoader")
     documents = _load_pdf_documents(source)
     logger.info("[resume] PDF loaded: %d page(s)", len(documents))
+    log_step_output("Resume PDF pages (extracted text)", [
+        {"page": index + 1, "text": doc.page_content}
+        for index, doc in enumerate(documents)
+    ])
     if not documents:
         raise ValueError("The resume PDF does not contain readable pages.")
 
@@ -86,4 +90,5 @@ def extract_resume(source: str | Path | BinaryIO) -> tuple[ResumeProfile, list]:
         "resume_profile_extraction",
     )
     logger.info("[resume] Structured profile extraction complete")
+    log_step_output("Validated ResumeProfile", profile.model_dump(mode="json"))
     return profile, chunks
