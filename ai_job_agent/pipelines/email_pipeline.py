@@ -51,8 +51,8 @@ def _retrieve_relevant_resume_chunks(chunks: list, job: JobDescriptionProfile) -
 
     vector_store = FAISS.from_documents(chunks, get_embeddings())
     matches = vector_store.similarity_search(query, k=min(5, len(chunks)))
-    return "\\n\\n".join(
-        f"[Resume section: {item.metadata.get('section', 'General')}]\\n{item.page_content}"
+    return "\n\n".join(
+        f"[Resume section: {item.metadata.get('section', 'General')}]\n{item.page_content}"
         for item in matches
     )
 
