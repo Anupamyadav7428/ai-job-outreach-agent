@@ -78,7 +78,7 @@ class PipelineLogHandler(BaseCallbackHandler):
 
 
 def log_chain_graph(chain, chain_name: str, trace_id: str) -> None:
-    """Print the actual LangChain runnable graph as ASCII when possible."""
+    """Render the actual LangChain runnable graph as ASCII when possible."""
     try:
         graph_text = chain.get_graph().draw_ascii()
     except Exception as exc:
@@ -115,5 +115,47 @@ def invoke_with_logs(chain, inputs: dict, chain_name: str):
         logger.exception("[%s] %s failed", trace_id, chain_name)
         raise
     logger.info("[%s] %s completed in %.2fs", trace_id, chain_name, time.perf_counter() - started)
-    log_step_output(f"{chain_name} result", result.model_dump(mode="json") if hasattr(result, "model_dump") else result)
+    log_step_output(
+        f"{chain_name} result",
+        result.model_dump(mode="json") if hasattr(result, "model_dump") else result,
+    )
     return result
+
+
+def invoke_structured_with_logs(prompt, schema, inputs: dict, chain_name: str):
+    """Invoke Ollama structured output while retaining raw diagnostics.
+
+    include_raw=True prevents LangChain's output parser from hiding the actual
+    model response behind an immediate JSONDecodeError.
+    """
+    from .llm import get_chat_model
+
+    structured_model = get_chat_model().with_structured_output(
+        schema,
+        method="json_schema",
+        include_raw=True,
+    )
+    result = invoke_with_logs(prompt | structured_model, inputs, chain_name)
+
+    parsed = result.get("parsed") if isinstance(result, dict) else None
+    if parsed is None:
+        raw = result.get("raw") if isinstance(result, dict) else None
+        raw_content = getattr(raw, "content", None)
+        additional_kwargs = getattr(raw, "additional_kwargs", {}) or {}
+        tool_calls = getattr(raw, "tool_calls", None)
+        parsing_error = result.get("parsing_error") if isinstance(result, dict) else None
+        logger.error(
+            "[%s] Structured output was empty or invalid. content_length=%s "
+            "tool_call_count=%s additional_kwargs_keys=%s parsing_error=%r",
+            chain_name,
+            len(raw_content) if isinstance(raw_content, str) else "non-text",
+            len(tool_calls or []),
+            list(additional_kwargs.keys()),
+            parsing_error,
+        )
+        raise ValueError(
+            f"Ollama could not produce a valid {schema.__name__} response. "
+            "Check the model output diagnostics above and verify the Ollama model."
+        )
+
+    return parsed
