@@ -1,5 +1,6 @@
 """Resume PDF loading, section splitting and structured extraction."""
 
+import logging
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import BinaryIO
@@ -8,8 +9,11 @@ from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_core.prompts import ChatPromptTemplate
 
 from .llm import get_chat_model
+from .observability import invoke_with_logs
 from .schemas import ResumeProfile
 from .splitters import MultiHeaderSplitter
+
+logger = logging.getLogger("ai_job_agent.pipeline")
 
 
 RESUME_PROMPT = ChatPromptTemplate.from_messages(
@@ -54,20 +58,32 @@ def _load_pdf_documents(source: str | Path | BinaryIO):
 
 def extract_resume(source: str | Path | BinaryIO) -> tuple[ResumeProfile, list]:
     """Return the validated resume profile and section-aware source chunks."""
+    logger.info("[resume] Loading PDF with PyMuPDFLoader")
     documents = _load_pdf_documents(source)
+    logger.info("[resume] PDF loaded: %d page(s)", len(documents))
     if not documents:
         raise ValueError("The resume PDF does not contain readable pages.")
 
+    logger.info("[resume] Splitting pages into section-aware chunks")
     chunks = MultiHeaderSplitter().split_documents(documents)
     resume_text = "\n\n".join(
         f"[Section: {chunk.metadata.get('section', 'General')}]\n{chunk.page_content}"
         for chunk in chunks
     )
+    logger.info(
+        "[resume] Split complete: %d chunk(s), %d extracted characters",
+        len(chunks),
+        len(resume_text),
+    )
     if not resume_text.strip():
         raise ValueError("No readable text was found in the resume PDF.")
 
+    logger.info("[resume] Extracting structured ResumeProfile with Ollama")
     structured_llm = get_chat_model().with_structured_output(ResumeProfile)
-    profile = (RESUME_PROMPT | structured_llm).invoke(
-        {"resume_text": resume_text[:40000]}
+    profile = invoke_with_logs(
+        RESUME_PROMPT | structured_llm,
+        {"resume_text": resume_text[:40000]},
+        "resume_profile_extraction",
     )
+    logger.info("[resume] Structured profile extraction complete")
     return profile, chunks
