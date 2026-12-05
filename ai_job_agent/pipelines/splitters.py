@@ -1,5 +1,6 @@
 """Header-aware splitter for resume and job-description documents."""
 
+import os
 import re
 
 from langchain_core.documents import Document
@@ -34,7 +35,25 @@ _HEADER_PATTERN = re.compile(
 class MultiHeaderSplitter:
     """Split on known section headings and recursively chunk long sections."""
 
-    def __init__(self, chunk_size: int = 1200, chunk_overlap: int = 150):
+    def __init__(
+        self,
+        chunk_size: int | None = None,
+        chunk_overlap: int | None = None,
+    ):
+        chunk_size = chunk_size or int(os.getenv("RESUME_CHUNK_SIZE", "1200"))
+        chunk_overlap = (
+            chunk_overlap
+            if chunk_overlap is not None
+            else int(os.getenv("RESUME_CHUNK_OVERLAP", "150"))
+        )
+        if chunk_size <= 0:
+            raise ValueError("RESUME_CHUNK_SIZE must be greater than zero.")
+        if chunk_overlap < 0 or chunk_overlap >= chunk_size:
+            raise ValueError(
+                "RESUME_CHUNK_OVERLAP must be non-negative and smaller "
+                "than RESUME_CHUNK_SIZE."
+            )
+
         self.chunker = RecursiveCharacterTextSplitter(
             chunk_size=chunk_size,
             chunk_overlap=chunk_overlap,
