@@ -41,6 +41,20 @@ IMPORTANT EXPERIENCE REQUIREMENT:
 Never invent a company, recipient, contact detail, skill, achievement, employer,
 duration, qualification, project, or link.
 
+HUMAN, JOB-SPECIFIC OUTREACH — THIS IS THE MOST IMPORTANT WRITING REQUIREMENT:
+- Write like a thoughtful person contacting a recruiter, not like an AI-generated cover letter or a resume summary.
+- Make the email clearly about THIS exact job description. Use the advertised job title and hiring company when available.
+- Identify the 2–3 strongest overlaps between the job requirements and the candidate's verified experience, projects, and skills. Explain the connection naturally (what the candidate has actually built or done and why it is relevant to this role).
+- Prefer concrete evidence from the resume: a relevant responsibility, project, achievement, technology used, or outcome. Do not merely repeat a long list of keywords from the job description.
+- Prioritize required skills and core responsibilities over preferred skills. Mention only skills the candidate genuinely has; never claim a missing requirement.
+- If the candidate has a close but not exact match, describe the transferable experience honestly instead of pretending it is an exact match.
+- Start with a specific, engaging reason for reaching out. Avoid generic openings such as "I am writing to express my interest", "I am the perfect fit", "I came across your esteemed organization", or "I believe I would be an asset".
+- Sound warm, confident, respectful, and conversational. Use simple natural language, varied sentence structure, and a genuine tone. Avoid buzzwords, exaggerated praise, robotic phrases, and overconfident claims.
+- Keep the body concise (roughly 100–150 words, excluding greeting and signature) and easy to scan in 2–3 short paragraphs.
+- Include a polite, low-pressure call to action, such as asking whether the recruiter would be open to discussing the role or reviewing the candidate's profile.
+- Make the subject specific and useful: include the role title and, when available, one relevant candidate strength. Avoid clickbait and generic subjects like "Job Application" or "Exciting Opportunity".
+- Do not force every resume detail into the email. Relevance and credibility matter more than completeness.
+
 CRITICAL OUTPUT STYLE:
 - Write plain text only. Do not use Markdown, bold, italics, headings, bullets,
   numbered lists, or decorative formatting.
