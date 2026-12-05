@@ -6,7 +6,7 @@ The AI layer is implemented with LangChain and a local Ollama server. It has two
 
 1. **Resume pipeline**: saved PDF -> LangChain PyMuPDFLoader -> MultiHeaderSplitter -> Ollama structured extraction -> ResumeProfile.
 2. **Job-description pipeline**: pasted job description -> MultiHeaderSplitter -> Ollama structured extraction -> JobDescriptionProfile.
-3. **Email pipeline**: runs the two extraction pipelines concurrently, embeds the resume chunks with Ollama embeddings, retrieves the most relevant resume passages with FAISS, and asks Ollama for an OutreachEmail draft using both validated profiles and the retrieved passages.
+3. **Email pipeline**: runs the two extraction pipelines concurrently, embeds the resume chunks with Ollama embeddings, retrieves the most relevant resume passages with InMemoryVectorStore, and asks Ollama for an OutreachEmail draft using both validated profiles and the retrieved passages.
 
 The email is returned as a draft. No email is sent.
 
@@ -63,6 +63,6 @@ Existing resume selection is supported by passing the selected saved resume ID. 
 ## Notes
 
 - MultiHeaderSplitter is a small project-local LangChain splitter because LangChain does not provide a class with that exact name. It recognizes common resume/job headings, attaches section metadata, and uses RecursiveCharacterTextSplitter for long sections.
-- FAISS is currently built in memory for each email-generation request. Persisting parsed profiles and indexes can be added as a later optimization.
+- InMemoryVectorStore is currently built in memory for each email-generation request. Persisting parsed profiles and indexes can be added as a later optimization.
 - Scanned/image-only PDFs need OCR; PyMuPDF text extraction alone cannot read text that exists only inside page images.
 - If the Ollama chat or embedding model is unavailable, the API returns a gateway error and logs the underlying exception on the server.
