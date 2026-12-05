@@ -66,9 +66,6 @@ class ResumeProcessingCache(models.Model):
                 name="unique_user_resume_processing_cache",
             )
         ]
-        indexes = [
-            models.Index(fields=["user", "file_hash"]),
-        ]
 
     def __str__(self):
         return f"Resume cache {self.file_hash[:12]} for user {self.user_id}"
