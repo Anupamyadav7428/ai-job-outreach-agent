@@ -1,12 +1,35 @@
-"""Safe, lightweight LangChain execution tracing for local development."""
+"""Safe LangChain tracing and optional verbose local pipeline output."""
 
 import logging
+import pprint
 import time
 from uuid import uuid4
 
+from django.conf import settings
 from langchain_core.callbacks import BaseCallbackHandler
 
 logger = logging.getLogger("ai_job_agent.pipeline")
+
+
+def log_step_output(step: str, value) -> None:
+    """Print intermediate values in local DEBUG mode for troubleshooting.
+
+    These logs can contain personal resume/job-description data. Disable Django
+    DEBUG or set PIPELINE_VERBOSE_OUTPUT=False to suppress the content dumps.
+    """
+    if not settings.DEBUG or not getattr(settings, "PIPELINE_VERBOSE_OUTPUT", True):
+        return
+
+    rendered = value if isinstance(value, str) else pprint.pformat(
+        value, width=110, sort_dicts=False
+    )
+    logger.info(
+        "\n%s\nSTEP OUTPUT: %s\n%s\n%s\n",
+        "=" * 88,
+        step,
+        "-" * 88,
+        rendered,
+    )
 
 
 class PipelineLogHandler(BaseCallbackHandler):
@@ -59,8 +82,6 @@ def log_chain_graph(chain, chain_name: str, trace_id: str) -> None:
     try:
         graph_text = chain.get_graph().draw_ascii()
     except Exception as exc:
-        # The fallback keeps the flow visible if graph rendering dependencies
-        # are unavailable in an existing environment.
         logger.warning(
             "[%s] Could not render the LangChain graph (%s). "
             "Install grandalf to enable graph rendering.",
@@ -68,9 +89,9 @@ def log_chain_graph(chain, chain_name: str, trace_id: str) -> None:
             exc,
         )
         graph_text = (
-            " +------------------+\n"
+            " +-------------------+\n"
             " | ChatPromptTemplate |\n"
-            " +---------+--------+\n"
+            " +---------+---------+\n"
             "           |\n"
             "           v\n"
             " +---------------------------+\n"
@@ -78,12 +99,7 @@ def log_chain_graph(chain, chain_name: str, trace_id: str) -> None:
             " +---------------------------+"
         )
 
-    logger.info(
-        "\n[%s] LANGCHAIN GRAPH :: %s\n%s\n",
-        trace_id,
-        chain_name,
-        graph_text,
-    )
+    logger.info("\n[%s] LANGCHAIN GRAPH :: %s\n%s\n", trace_id, chain_name, graph_text)
 
 
 def invoke_with_logs(chain, inputs: dict, chain_name: str):
@@ -98,10 +114,6 @@ def invoke_with_logs(chain, inputs: dict, chain_name: str):
     except Exception:
         logger.exception("[%s] %s failed", trace_id, chain_name)
         raise
-    logger.info(
-        "[%s] %s completed in %.2fs",
-        trace_id,
-        chain_name,
-        time.perf_counter() - started,
-    )
+    logger.info("[%s] %s completed in %.2fs", trace_id, chain_name, time.perf_counter() - started)
+    log_step_output(f"{chain_name} result", result.model_dump(mode="json") if hasattr(result, "model_dump") else result)
     return result
