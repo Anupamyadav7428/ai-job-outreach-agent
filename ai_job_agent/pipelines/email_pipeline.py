@@ -10,7 +10,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from .job_description_pipeline import extract_job_description
 from .llm import get_embeddings, get_chat_model
-from .observability import invoke_with_logs, log_step_output
+from .observability import invoke_structured_with_logs, log_step_output
 from .resume_pipeline import get_or_process_resume
 from .schemas import JobDescriptionProfile, OutreachEmail
 
@@ -162,9 +162,9 @@ def generate_outreach_email(
     )
 
     logger.info("[pipeline] Generating structured OutreachEmail draft with Ollama")
-    structured_llm = get_chat_model().with_structured_output(OutreachEmail)
-    email = invoke_with_logs(
-        EMAIL_PROMPT | structured_llm,
+    email = invoke_structured_with_logs(
+        EMAIL_PROMPT,
+        OutreachEmail,
         {
             "resume_profile": resume_profile.model_dump_json(),
             "job_profile": job_profile.model_dump_json(),
