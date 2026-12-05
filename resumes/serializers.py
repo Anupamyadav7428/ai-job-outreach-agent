@@ -81,3 +81,15 @@ class GenerateOutreachEmailRequestSerializer(serializers.Serializer):
         max_length=20000,
         trim_whitespace=True,
     )
+    # Employer/recruiter identity is entered by the candidate using the app.
+    # These are recipient details, not details extracted from the candidate's CV.
+    employer_name = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=255,
+        trim_whitespace=True,
+    )
+    employer_email = serializers.EmailField(
+        required=False,
+        allow_blank=True,
+    )
