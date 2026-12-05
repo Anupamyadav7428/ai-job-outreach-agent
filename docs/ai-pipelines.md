@@ -66,3 +66,110 @@ Existing resume selection is supported by passing the selected saved resume ID. 
 - InMemoryVectorStore is currently built in memory for each email-generation request. Persisting parsed profiles and indexes can be added as a later optimization.
 - Scanned/image-only PDFs need OCR; PyMuPDF text extraction alone cannot read text that exists only inside page images.
 - If the Ollama chat or embedding model is unavailable, the API returns a gateway error and logs the underlying exception on the server.
+
+
+## Pipeline visualization
+
+The pipeline runs two independent extraction branches concurrently, then joins them for retrieval-grounded email generation:
+
+```text
+                 +-------------------+
+                 | Selected resume PDF|
+                 +---------+---------+
+                           |
+                           v
+                 +-------------------+
+                 |   PyMuPDFLoader   |
+                 +---------+---------+
+                           |
+                           v
+                 +-------------------+
+                 | MultiHeaderSplitter|
+                 +---------+---------+
+                           |
+                           v
+                 +-------------------+
+                 | Ollama + Pydantic |
+                 |   ResumeProfile   |
+                 +---------+---------+
+                           |
+                           |                         +--------------------+
+                           |                         |  Pasted job text   |
+                           |                         +---------+----------+
+                           |                                   |
+                           |                                   v
+                           |                         +--------------------+
+                           |                         | MultiHeaderSplitter|
+                           |                         +---------+----------+
+                           |                                   |
+                           |                                   v
+                           |                         +--------------------+
+                           |                         | Ollama + Pydantic  |
+                           |                         | JobDescriptionProfile|
+                           |                         +---------+----------+
+                           |                                   |
+                           +------------------+----------------+
+                                              |
+                                              v
+                                  +-------------------------+
+                                  | Ollama Embeddings       |
+                                  | InMemoryVectorStore     |
+                                  | Similarity Search (top 5)|
+                                  +------------+------------+
+                                               |
+                                               v
+                                  +-------------------------+
+                                  | Resume context + both   |
+                                  | validated profiles     |
+                                  +------------+------------+
+                                               |
+                                               v
+                                  +-------------------------+
+                                  | Ollama structured chain |
+                                  |      OutreachEmail      |
+                                  +------------+------------+
+                                               |
+                                               v
+                                  +-------------------------+
+                                  | Editable email draft    |
+                                  |       NOT SENT          |
+                                  +-------------------------+
+```
+
+## Runtime logs and LangChain chain graphs
+
+The backend now logs pipeline stages to the Django runserver terminal. Each LangChain runnable chain prints its actual ASCII graph using `chain.get_graph().draw_ascii()` before invocation. The graph renderer dependency is included in `requirements.txt` as `grandalf`.
+
+The callback handler logs chain/model start, completion duration, and failures. Pipeline stage logs also show PDF page count, split chunk counts, vector indexing, retrieval count, and draft completion. Resume text, job-description text, prompts, and generated email contents are intentionally not written to logs.
+
+Example terminal output (durations and graph layout vary):
+
+```text
+INFO | ai_job_agent.pipeline | [pipeline] Starting AI outreach generation
+INFO | ai_job_agent.pipeline | [pipeline] Running resume extraction and job-description extraction in parallel
+INFO | ai_job_agent.pipeline | [resume] Loading PDF with PyMuPDFLoader
+INFO | ai_job_agent.pipeline | [job_description] Split complete: 3 chunk(s), 1250 extracted characters
+
+[1a2b3c4d] LANGCHAIN GRAPH :: resume_profile_extraction
+     +--------------------+
+     | ChatPromptTemplate |
+     +---------+----------+
+               |
+               v
+     +--------------------+
+     | ChatOllama         |
+     +--------------------+
+
+INFO | ai_job_agent.pipeline | [1a2b3c4d] Invoking resume_profile_extraction
+INFO | ai_job_agent.pipeline | [1a2b3c4d] chat_model:qwen3.5:4b started
+INFO | ai_job_agent.pipeline | [1a2b3c4d] LLM finished in 8.42s
+INFO | ai_job_agent.pipeline | [retrieval] Building in-memory vector index from 7 resume chunk(s)
+INFO | ai_job_agent.pipeline | [retrieval] Retrieved 5 relevant resume chunk(s)
+INFO | ai_job_agent.pipeline | [pipeline] Outreach email draft generated (not sent)
+```
+
+Install/update dependencies after pulling the branch:
+
+```bash
+pip install -r requirements.txt
+```
