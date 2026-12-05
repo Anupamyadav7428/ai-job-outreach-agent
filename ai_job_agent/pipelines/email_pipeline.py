@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import BinaryIO
 
-from langchain_community.vectorstores import FAISS
+from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_core.prompts import ChatPromptTemplate
 
 from .job_description_pipeline import extract_job_description
@@ -51,7 +51,7 @@ def _retrieve_relevant_resume_chunks(chunks: list, job: JobDescriptionProfile) -
     if not query:
         query = "candidate experience skills projects education"
 
-    vector_store = FAISS.from_documents(chunks, get_embeddings())
+    vector_store = InMemoryVectorStore.from_documents(chunks, get_embeddings())
     matches = vector_store.similarity_search(query, k=min(5, len(chunks)))
     return "\n\n".join(
         f"[Resume section: {item.metadata.get('section', 'General')}]\n{item.page_content}"
