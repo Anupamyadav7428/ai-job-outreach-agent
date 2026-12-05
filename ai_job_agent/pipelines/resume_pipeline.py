@@ -30,18 +30,24 @@ def _load_pdf_documents(source: str | Path | BinaryIO):
         return PyMuPDFLoader(str(source)).load()
 
     current_position = source.tell() if hasattr(source, "tell") else None
+    temporary_path = None
     if hasattr(source, "seek"):
         source.seek(0)
+
     try:
-        with NamedTemporaryFile(suffix=".pdf") as temporary_file:
+        # Close the temporary file before PyMuPDF opens it (required on Windows).
+        with NamedTemporaryFile(suffix=".pdf", delete=False) as temporary_file:
+            temporary_path = temporary_file.name
             while True:
                 block = source.read(1024 * 1024)
                 if not block:
                     break
                 temporary_file.write(block)
-            temporary_file.flush()
-            return PyMuPDFLoader(temporary_file.name).load()
+
+        return PyMuPDFLoader(temporary_path).load()
     finally:
+        if temporary_path:
+            Path(temporary_path).unlink(missing_ok=True)
         if current_position is not None and hasattr(source, "seek"):
             source.seek(current_position)
 
