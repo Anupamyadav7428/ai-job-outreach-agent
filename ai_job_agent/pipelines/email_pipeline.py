@@ -1,5 +1,6 @@
 """Parallel resume/job extraction followed by retrieval-grounded email drafting."""
 
+import logging
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import BinaryIO
@@ -9,8 +10,11 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from .job_description_pipeline import extract_job_description
 from .llm import get_chat_model, get_embeddings
+from .observability import invoke_with_logs
 from .resume_pipeline import extract_resume
 from .schemas import JobDescriptionProfile, OutreachEmail
+
+logger = logging.getLogger("ai_job_agent.pipeline")
 
 
 EMAIL_PROMPT = ChatPromptTemplate.from_messages(
@@ -40,6 +44,7 @@ Create a personalized outreach email."""),
 
 def _retrieve_relevant_resume_chunks(chunks: list, job: JobDescriptionProfile) -> str:
     if not chunks:
+        logger.warning("[retrieval] No resume chunks available; continuing without context")
         return ""
 
     query_parts = [job.job_title or "", job.company_name or ""]
@@ -51,8 +56,15 @@ def _retrieve_relevant_resume_chunks(chunks: list, job: JobDescriptionProfile) -
     if not query:
         query = "candidate experience skills projects education"
 
+    logger.info(
+        "[retrieval] Building in-memory vector index from %d resume chunk(s)",
+        len(chunks),
+    )
     vector_store = InMemoryVectorStore.from_documents(chunks, get_embeddings())
-    matches = vector_store.similarity_search(query, k=min(5, len(chunks)))
+    top_k = min(5, len(chunks))
+    logger.info("[retrieval] Running semantic similarity search (top_k=%d)", top_k)
+    matches = vector_store.similarity_search(query, k=top_k)
+    logger.info("[retrieval] Retrieved %d relevant resume chunk(s)", len(matches))
     return "\n\n".join(
         f"[Resume section: {item.metadata.get('section', 'General')}]\n{item.page_content}"
         for item in matches
@@ -71,6 +83,10 @@ def generate_outreach_email(
     if not job_description_text or not job_description_text.strip():
         raise ValueError("Job description cannot be empty.")
 
+    logger.info("[pipeline] Starting AI outreach generation")
+    logger.info(
+        "[pipeline] Running resume extraction and job-description extraction in parallel"
+    )
     # These two independent extraction pipelines execute concurrently.
     with ThreadPoolExecutor(max_workers=2) as executor:
         resume_future = executor.submit(extract_resume, resume_source)
@@ -78,15 +94,21 @@ def generate_outreach_email(
         resume_profile, resume_chunks = resume_future.result()
         job_profile, _job_chunks = job_future.result()
 
+    logger.info("[pipeline] Both extraction branches completed")
     resume_context = _retrieve_relevant_resume_chunks(resume_chunks, job_profile)
+
+    logger.info("[pipeline] Generating structured OutreachEmail draft with Ollama")
     structured_llm = get_chat_model().with_structured_output(OutreachEmail)
-    email = (EMAIL_PROMPT | structured_llm).invoke(
+    email = invoke_with_logs(
+        EMAIL_PROMPT | structured_llm,
         {
             "resume_profile": resume_profile.model_dump_json(),
             "job_profile": job_profile.model_dump_json(),
             "resume_context": resume_context or "No additional passages were retrieved.",
-        }
+        },
+        "personalized_outreach_email_generation",
     )
+    logger.info("[pipeline] Outreach email draft generated (not sent)")
 
     return {
         "resume_profile": resume_profile.model_dump(mode="json"),
