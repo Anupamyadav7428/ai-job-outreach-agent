@@ -98,7 +98,7 @@ def extract_resume(source: str | Path | BinaryIO) -> tuple[ResumeProfile, list]:
     profile = invoke_structured_with_logs(
         RESUME_PROMPT,
         ResumeProfile,
-        {"resume_text": resume_text[:40000]},
+        {"resume_text": resume_text[:int(os.getenv("RESUME_MAX_EXTRACTION_CHARS", "40000"))]},
         "resume_profile_extraction",
     )
 
