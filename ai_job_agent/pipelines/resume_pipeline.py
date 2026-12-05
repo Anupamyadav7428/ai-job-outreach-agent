@@ -12,7 +12,7 @@ from langchain_core.prompts import ChatPromptTemplate
 
 from resumes.models import ResumeProcessingCache
 
-from .llm import get_chat_model, get_embeddings
+from .llm import get_embeddings
 from .observability import invoke_structured_with_logs, log_step_output
 from .schemas import ResumeProfile
 from .splitters import MultiHeaderSplitter
