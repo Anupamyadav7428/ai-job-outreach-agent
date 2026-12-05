@@ -1,4 +1,5 @@
 import uuid
+from pathlib import Path
 
 from django.conf import settings
 from django.db import models
@@ -7,7 +8,7 @@ from .validators import validate_resume_file
 
 
 def resume_upload_path(instance, filename):
-    return f"resumes/{instance.user_id}/{uuid.uuid4()}.pdf"
+    return f"resumes/{instance.user_id}/{uuid.uuid4()}{Path(filename).suffix.lower()}"
 
 
 class Resume(models.Model):
@@ -21,7 +22,7 @@ class Resume(models.Model):
         upload_to=resume_upload_path,
         validators=[validate_resume_file],
     )
-    # SHA-256 of the PDF bytes; filename/title are not used for deduplication.
+    # SHA-256 of uploaded document bytes; filename/title are not used for deduplication.
     file_hash = models.CharField(max_length=64, blank=True, default="", db_index=True)
     is_default = models.BooleanField(default=False)
     uploaded_at = models.DateTimeField(auto_now_add=True)
