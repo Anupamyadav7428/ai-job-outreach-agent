@@ -263,10 +263,9 @@ function ResultPanel({ result, email, setEmail, copyDraft, copied }) {
   const contactLinks = [
     ["LinkedIn", contact.linkedin], ["GitHub", contact.github], ["Portfolio", contact.portfolio]
   ].filter(([, value]) => value);
+  // Keep every employment entry together. Classification is metadata, not a reason
+  // to move valid work experience into a separate "Other Experience" section.
   const experiences = Array.isArray(resume.experience) ? resume.experience : [];
-  const fullTimeExperience = experiences.filter(item => item.experience_type === "full_time");
-  const internships = experiences.filter(item => item.experience_type === "internship");
-  const otherExperience = experiences.filter(item => !["full_time", "internship"].includes(item.experience_type));
   const hasContact = contact.name || contact.email || contact.phone || contactLinks.length;
   return <section className="glass-card result-card">
     <div className="result-head"><div><div className="section-kicker">03 / YOUR FIRST IMPRESSION</div><h2>Your outreach draft</h2><p>Review the complete candidate profile and generated message before copying.</p></div><span className="draft-badge"><span className="pulse-dot"/> DRAFT READY</span></div>
@@ -274,7 +273,7 @@ function ResultPanel({ result, email, setEmail, copyDraft, copied }) {
     <section className="candidate-profile">
       <div className="candidate-profile-title"><div><div className="section-kicker">CANDIDATE PROFILE</div><h2>{contact.name || email?.candidate_name || "Candidate details"}</h2><p>{resume.professional_summary || "No professional summary was detected in this resume."}</p></div></div>
       <div className="candidate-overview-grid">
-        <div className="candidate-overview-card"><span className="analysis-label"><UserRound size={14}/> TOTAL EXPERIENCE</span><strong>{resume.total_experience_label || "Not available"}</strong><small>{resume.total_experience_months != null ? `${resume.total_experience_months} months combined from full-time roles and internships (overlapping dates counted once)` : "Could not calculate from explicit resume dates"}</small></div>
+        <div className="candidate-overview-card"><span className="analysis-label"><UserRound size={14}/> TOTAL EXPERIENCE</span><strong>{resume.total_experience_label || "Not available"}</strong><small>{resume.total_experience_months != null ? `${resume.total_experience_months} months combined from all listed work experience (overlapping dates counted once)` : "Could not calculate from explicit resume dates"}</small></div>
         <div className="candidate-overview-card"><span className="analysis-label"><BriefcaseBusiness size={14}/> TARGET ROLE</span><strong>{job.job_title || "Not detected"}</strong><small>{[job.company_name, job.location].filter(Boolean).join(" · ") || "Company and location not detected"}</small></div>
       </div>
 
@@ -284,9 +283,7 @@ function ResultPanel({ result, email, setEmail, copyDraft, copied }) {
       </div></section>}
 
       <DetailList title="Skills" items={resume.skills} inline renderItem={skill => <span className="skill-chip">{skill}</span>}/>
-      <DetailList title="Full-time Experience" items={fullTimeExperience} renderItem={renderExperienceItem}/>
-      <DetailList title="Internships" items={internships} renderItem={renderExperienceItem}/>
-      <DetailList title="Other Experience" items={otherExperience} renderItem={renderExperienceItem}/>
+      <DetailList title="Experience" items={experiences} renderItem={renderExperienceItem}/>
       <DetailList title="Education" items={resume.education} renderItem={item => <><div className="candidate-item-heading"><div><h4>{[item.degree, item.field_of_study].filter(Boolean).join(" · ") || "Qualification not specified"}</h4><p>{item.institution || "Institution not specified"}</p></div><span className="candidate-period">{[item.start_year, item.end_year || item.graduation_year].filter(Boolean).join(" – ") || "Period not specified"}</span></div>{item.institution_address && <p className="candidate-description">{item.institution_address}</p>}{item.grade && <p className="candidate-description">Grade: {item.grade}</p>}</>}/>
       <DetailList title="Projects" items={resume.projects} renderItem={item => <><div className="candidate-item-heading"><h4>{item.name || "Project"}</h4></div>{item.description && <p className="candidate-description">{item.description}</p>}{item.technologies?.length > 0 && <div className="chips">{item.technologies.map((v,i)=><span className="skill-chip" key={i}>{v}</span>)}</div>}{item.outcomes?.length > 0 && <ul>{item.outcomes.map((v,i)=><li key={i}>{v}</li>)}</ul>}</>}/>
       <DetailList title="Certifications" items={resume.certifications} renderItem={item => <span>{item}</span>}/>
