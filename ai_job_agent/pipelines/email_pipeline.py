@@ -9,7 +9,7 @@ from typing import BinaryIO
 from langchain_core.prompts import ChatPromptTemplate
 
 from .job_description_pipeline import extract_job_description
-from .llm import get_embeddings, get_chat_model
+from .llm import get_embeddings
 from .observability import invoke_structured_with_logs, log_step_output
 from .resume_pipeline import get_or_process_resume
 from .schemas import JobDescriptionProfile, OutreachEmail
