@@ -128,6 +128,24 @@ def _finalize_email(
 
     if not email.closing:
         email.closing = "Best regards,"
+
+    # Include the candidate's real contact channels from the resume in the
+    # signature. Never fabricate a profile URL or use employer contact details.
+    contact = resume_profile.contact
+    signature_lines = []
+    if contact.email:
+        signature_lines.append(f"Email: {contact.email}")
+    if contact.phone:
+        signature_lines.append(f"Phone: {contact.phone}")
+    if contact.linkedin:
+        signature_lines.append(f"LinkedIn: {contact.linkedin}")
+    if contact.github:
+        signature_lines.append(f"GitHub: {contact.github}")
+    if contact.portfolio:
+        signature_lines.append(f"Portfolio: {contact.portfolio}")
+
+    if signature_lines:
+        email.closing = email.closing.rstrip() + "\\n" + "\\n".join(signature_lines)
     return email
 
 
