@@ -1,6 +1,7 @@
 """Cached resume processing plus job-specific retrieval and email drafting."""
 
 import logging
+import os
 import math
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -205,7 +206,8 @@ def _retrieve_relevant_resume_chunks(
         key=lambda item: item[0],
         reverse=True,
     )
-    top_matches = ranked[: min(5, len(ranked))]
+    top_k = max(1, int(os.getenv("RESUME_RETRIEVAL_TOP_K", "5")))
+    top_matches = ranked[: min(top_k, len(ranked))]
     logger.info("[retrieval] Retrieved %d relevant resume chunk(s)", len(top_matches))
     log_step_output("Top retrieved resume chunks", [
         {
