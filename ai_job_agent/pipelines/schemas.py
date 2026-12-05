@@ -72,6 +72,12 @@ class OutreachEmail(BaseModel):
     recipient: Optional[EmailStr] = None
     greeting: str
 
+    email_body: str
+    closing: str
+    candidate_name: str
+    matched_skills: list[str] = Field(default_factory=list)
+    personalization_points: list[str] = Field(default_factory=list)
+
     @field_validator("recipient", mode="before")
     @classmethod
     def normalize_missing_recipient(cls, value):
@@ -80,8 +86,3 @@ class OutreachEmail(BaseModel):
         }:
             return None
         return value
-    email_body: str
-    closing: str
-    candidate_name: str
-    matched_skills: list[str] = Field(default_factory=list)
-    personalization_points: list[str] = Field(default_factory=list)
