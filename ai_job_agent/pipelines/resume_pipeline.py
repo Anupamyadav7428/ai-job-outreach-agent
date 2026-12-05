@@ -3,12 +3,12 @@
 import logging
 import os
 import re
+from io import BytesIO
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from io import BytesIO
+from typing import BinaryIO
 
 from docx import Document as DocxDocument
-from typing import BinaryIO
 
 from langchain_community.document_loaders import PyMuPDFLoader
 from langchain_core.documents import Document
@@ -107,7 +107,7 @@ def extract_resume(source: str | Path | BinaryIO) -> tuple[ResumeProfile, list]:
     logger.info("[resume] Loading uploaded resume document")
     documents = _load_resume_documents(source)
     logger.info("[resume] Resume document loaded: %d page(s)", len(documents))
-    log_step_output("Resume PDF pages (extracted text)", [
+    log_step_output("Resume document pages (extracted text)", [
         {"page": index + 1, "text": doc.page_content}
         for index, doc in enumerate(documents)
     ])
