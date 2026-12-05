@@ -68,3 +68,11 @@ class ResumeUpdateSerializer(serializers.ModelSerializer):
             )
 
         return value
+
+
+class GenerateOutreachEmailRequestSerializer(serializers.Serializer):
+    job_description = serializers.CharField(
+        min_length=30,
+        max_length=20000,
+        trim_whitespace=True,
+    )
