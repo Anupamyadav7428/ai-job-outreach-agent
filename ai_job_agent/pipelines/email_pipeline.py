@@ -10,7 +10,7 @@ from typing import BinaryIO
 from langchain_core.prompts import ChatPromptTemplate
 
 from .job_description_pipeline import extract_job_description
-from .llm import get_embeddings
+from .llm import get_email_model, get_embeddings
 from .observability import invoke_structured_with_logs, log_step_output
 from .resume_pipeline import get_or_process_resume
 from .schemas import JobDescriptionProfile, OutreachEmail
@@ -296,6 +296,7 @@ def generate_outreach_email(
             "resume_context": resume_context or "No additional passages were retrieved.",
         },
         "personalized_outreach_email_generation",
+        model=get_email_model(),
     )
     email = _finalize_email(
         email,
