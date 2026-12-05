@@ -2,7 +2,7 @@
 
 from typing import Optional
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class Experience(BaseModel):
@@ -71,6 +71,15 @@ class OutreachEmail(BaseModel):
     subject: str
     recipient: Optional[EmailStr] = None
     greeting: str
+
+    @field_validator("recipient", mode="before")
+    @classmethod
+    def normalize_missing_recipient(cls, value):
+        if isinstance(value, str) and value.strip().lower() in {
+            "", "not provided", "not available", "n/a", "none", "null", "unknown"
+        }:
+            return None
+        return value
     email_body: str
     closing: str
     candidate_name: str
