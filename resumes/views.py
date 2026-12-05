@@ -11,13 +11,14 @@ from rest_framework.views import APIView
 
 from ai_job_agent.pipelines.email_pipeline import generate_outreach_email
 
-from .models import Resume
+from .models import Resume, ResumeProcessingCache
 from .serializers import (
     GenerateOutreachEmailRequestSerializer,
     ResumeCreateSerializer,
     ResumeSerializer,
     ResumeUpdateSerializer,
 )
+from .utils import calculate_file_hash
 
 
 logger = logging.getLogger(__name__)
@@ -51,6 +52,7 @@ class ResumeDetailView(generics.RetrieveUpdateDestroyAPIView):
         storage = instance.file.storage
         was_default = instance.is_default
         user = instance.user
+        file_hash = instance.file_hash
 
         with transaction.atomic():
             instance.delete()
@@ -66,6 +68,16 @@ class ResumeDetailView(generics.RetrieveUpdateDestroyAPIView):
                     next_resume.save(
                         update_fields=["is_default", "updated_at"]
                     )
+
+            # Keep a shared content cache while another saved resume uses it.
+            if file_hash and not Resume.objects.filter(
+                user=user,
+                file_hash=file_hash,
+            ).exists():
+                ResumeProcessingCache.objects.filter(
+                    user=user,
+                    file_hash=file_hash,
+                ).delete()
 
             transaction.on_commit(
                 lambda: storage.delete(file_name)
@@ -141,11 +153,18 @@ class GenerateOutreachEmailView(APIView):
         try:
             resume.file.open("rb")
             try:
+                # Backfill hashes for resumes uploaded before this feature.
+                if not resume.file_hash:
+                    resume.file_hash = calculate_file_hash(resume.file)
+                    resume.save(update_fields=["file_hash"])
+
                 result = generate_outreach_email(
                     resume_source=resume.file,
                     job_description_text=request_serializer.validated_data[
                         "job_description"
                     ],
+                    user_id=request.user.pk,
+                    resume_hash=resume.file_hash,
                 )
             finally:
                 resume.file.close()
