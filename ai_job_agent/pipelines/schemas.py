@@ -1,11 +1,12 @@
 """Structured Pydantic contracts used by the outreach pipelines."""
 
-from typing import Optional
+from typing import Literal, Optional
 
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class Experience(BaseModel):
+    experience_type: Literal["full_time", "internship", "part_time", "contract", "other"] = Field(default="other", description="Employment category. Use internship for internships/trainee internships; full_time only for regular full-time employment; use part_time or contract when explicitly stated; otherwise other.")
     company: Optional[str] = Field(default=None, description="Exact employer or organization name for this work experience or internship.")
     role: Optional[str] = Field(default=None, description="Job title, position, or internship role held by the candidate.")
     duration: Optional[str] = Field(default=None, description="Exact date range as written in the resume, including start and end month/year where available; preserve words such as Present.")
@@ -55,8 +56,8 @@ class ResumeProfile(BaseModel):
     contact: ContactDetails = Field(default_factory=ContactDetails, description="Candidate identity and contact details. Candidate is the sender/applicant.")
     professional_summary: Optional[str] = Field(default=None, description="Resume's own professional summary or objective, preserving stated experience and specialization.")
     skills: list[str] = Field(default_factory=list, description="Explicitly listed technical and professional skills.")
-    experience: list[Experience] = Field(default_factory=list, description="Every full-time role, part-time role, contract role, and internship listed in work experience, each as a separate entry.")
-    total_experience_months: Optional[int] = Field(default=None, description="Deterministically calculated union of parseable work-experience date ranges in whole months. Overlapping roles count only once; internships are included and this value is null when dates cannot be reliably parsed.")
+    experience: list[Experience] = Field(default_factory=list, description="Full-time roles, internships, part-time roles, and contract roles as separate entries, each classified by experience_type.")
+    total_experience_months: Optional[int] = Field(default=None, description="One combined total calculated from parseable full-time, internship, part-time, and contract date ranges in whole months. Overlapping periods count only once; no separate full-time or internship totals are calculated.")
     total_experience_label: Optional[str] = Field(default=None, description="Human-readable calculated total, such as '2 years 4 months'. Only populate when total_experience_months is available.")
     experience_gaps: list[TimelineGap] = Field(default_factory=list, description="Chronological gaps between separately listed work or internship periods, calculated only from explicit dates. These are periods with no listed work, not proof of unemployment or a reason for the break.")
     projects: list[Project] = Field(default_factory=list, description="Relevant academic, personal, internship, and professional projects.")
