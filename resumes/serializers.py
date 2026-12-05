@@ -45,6 +45,7 @@ class ResumeCreateSerializer(serializers.ModelSerializer):
         user = self.context["request"].user
         uploaded_file = validated_data["file"]
         file_hash = calculate_file_hash(uploaded_file)
+        uploaded_file.seek(0)
         has_default = Resume.objects.filter(
             user=user,
             is_default=True,
