@@ -22,7 +22,7 @@ class Resume(models.Model):
         validators=[validate_resume_file],
     )
     # SHA-256 of the PDF bytes; filename/title are not used for deduplication.
-    file_hash = models.CharField(max_length=64, blank=True, db_index=True)
+    file_hash = models.CharField(max_length=64, blank=True, default="", db_index=True)
     is_default = models.BooleanField(default=False)
     uploaded_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
