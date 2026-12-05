@@ -2,6 +2,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from .models import Resume
+from .utils import calculate_file_hash
 
 
 class ResumeSerializer(serializers.ModelSerializer):
@@ -42,6 +43,9 @@ class ResumeCreateSerializer(serializers.ModelSerializer):
     @transaction.atomic
     def create(self, validated_data):
         user = self.context["request"].user
+        uploaded_file = validated_data["file"]
+        file_hash = calculate_file_hash(uploaded_file)
+        uploaded_file.seek(0)
         has_default = Resume.objects.filter(
             user=user,
             is_default=True,
@@ -49,6 +53,7 @@ class ResumeCreateSerializer(serializers.ModelSerializer):
 
         return Resume.objects.create(
             user=user,
+            file_hash=file_hash,
             is_default=not has_default,
             **validated_data,
         )
@@ -68,3 +73,23 @@ class ResumeUpdateSerializer(serializers.ModelSerializer):
             )
 
         return value
+
+
+class GenerateOutreachEmailRequestSerializer(serializers.Serializer):
+    job_description = serializers.CharField(
+        min_length=30,
+        max_length=20000,
+        trim_whitespace=True,
+    )
+    # Employer/recruiter identity is entered by the candidate using the app.
+    # These are recipient details, not details extracted from the candidate's CV.
+    employer_name = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        max_length=255,
+        trim_whitespace=True,
+    )
+    employer_email = serializers.EmailField(
+        required=False,
+        allow_blank=True,
+    )
