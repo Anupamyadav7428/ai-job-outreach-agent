@@ -1,11 +1,16 @@
 """Job-description text splitting and structured extraction."""
 
+import logging
+
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 
 from .llm import get_chat_model
+from .observability import invoke_with_logs
 from .schemas import JobDescriptionProfile
 from .splitters import MultiHeaderSplitter
+
+logger = logging.getLogger("ai_job_agent.pipeline")
 
 
 JOB_DESCRIPTION_PROMPT = ChatPromptTemplate.from_messages(
@@ -26,14 +31,25 @@ def extract_job_description(text: str) -> tuple[JobDescriptionProfile, list]:
     if not cleaned_text:
         raise ValueError("Job description cannot be empty.")
 
+    logger.info("[job_description] Splitting job description into sections")
     document = Document(page_content=cleaned_text, metadata={"source": "job_description"})
     chunks = MultiHeaderSplitter().split_documents([document])
-    structured_llm = get_chat_model().with_structured_output(JobDescriptionProfile)
     job_text = "\n\n".join(
         f"[Section: {chunk.metadata.get('section', 'General')}]\n{chunk.page_content}"
         for chunk in chunks
     )
-    profile = (JOB_DESCRIPTION_PROMPT | structured_llm).invoke(
-        {"job_text": job_text[:30000]}
+    logger.info(
+        "[job_description] Split complete: %d chunk(s), %d extracted characters",
+        len(chunks),
+        len(job_text),
     )
+
+    logger.info("[job_description] Extracting structured JobDescriptionProfile with Ollama")
+    structured_llm = get_chat_model().with_structured_output(JobDescriptionProfile)
+    profile = invoke_with_logs(
+        JOB_DESCRIPTION_PROMPT | structured_llm,
+        {"job_text": job_text[:30000]},
+        "job_description_profile_extraction",
+    )
+    logger.info("[job_description] Structured job profile extraction complete")
     return profile, chunks
