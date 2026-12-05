@@ -109,8 +109,8 @@ def _retrieve_relevant_resume_chunks(
         }
         for index, (score, _chunk_index, chunk) in enumerate(top_matches)
     ])
-    return "\\n\\n".join(
-        f"[Resume section: {chunk.metadata.get('section', 'General')}]\\n{chunk.page_content}"
+    return "\n\n".join(
+        f"[Resume section: {chunk.metadata.get('section', 'General')}]\n{chunk.page_content}"
         for _score, _chunk_index, chunk in top_matches
     )
 
