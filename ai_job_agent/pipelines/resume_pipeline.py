@@ -13,7 +13,7 @@ from langchain_core.prompts import ChatPromptTemplate
 from resumes.models import ResumeProcessingCache
 
 from .llm import get_chat_model, get_embeddings
-from .observability import invoke_with_logs, log_step_output
+from .observability import invoke_structured_with_logs, log_step_output
 from .schemas import ResumeProfile
 from .splitters import MultiHeaderSplitter
 
@@ -88,9 +88,9 @@ def extract_resume(source: str | Path | BinaryIO) -> tuple[ResumeProfile, list]:
         raise ValueError("No readable text was found in the resume PDF.")
 
     logger.info("[resume] Extracting structured ResumeProfile with Ollama")
-    structured_llm = get_chat_model().with_structured_output(ResumeProfile)
-    profile = invoke_with_logs(
-        RESUME_PROMPT | structured_llm,
+    profile = invoke_structured_with_logs(
+        RESUME_PROMPT,
+        ResumeProfile,
         {"resume_text": resume_text[:40000]},
         "resume_profile_extraction",
     )
