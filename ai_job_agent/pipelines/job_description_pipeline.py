@@ -29,7 +29,11 @@ def extract_job_description(text: str) -> tuple[JobDescriptionProfile, list]:
     document = Document(page_content=cleaned_text, metadata={"source": "job_description"})
     chunks = MultiHeaderSplitter().split_documents([document])
     structured_llm = get_chat_model().with_structured_output(JobDescriptionProfile)
+    job_text = "\n\n".join(
+        f"[Section: {chunk.metadata.get('section', 'General')}]\n{chunk.page_content}"
+        for chunk in chunks
+    )
     profile = (JOB_DESCRIPTION_PROMPT | structured_llm).invoke(
-        {"job_text": "\n\n".join(chunk.page_content for chunk in chunks)[:30000]}
+        {"job_text": job_text[:30000]}
     )
     return profile, chunks
