@@ -23,7 +23,18 @@ class Project(BaseModel):
 class Education(BaseModel):
     degree: Optional[str] = Field(default=None, description="Degree, diploma, or qualification pursued or completed.")
     institution: Optional[str] = Field(default=None, description="College, university, or educational institution name.")
-    graduation_year: Optional[str] = Field(default=None, description="Graduation or expected graduation year exactly as stated.")
+    start_year: Optional[str] = Field(default=None, description="Year the candidate started this qualification, only when explicitly stated in the resume.")
+    end_year: Optional[str] = Field(default=None, description="Year the candidate completed or expects to complete this qualification, only when explicitly stated.")
+    graduation_year: Optional[str] = Field(default=None, description="Graduation or expected graduation year exactly as stated; use this as the end year when appropriate.")
+
+
+class TimelineGap(BaseModel):
+    previous_item: Optional[str] = Field(default=None, description="The preceding work role or education qualification in the timeline.")
+    next_item: Optional[str] = Field(default=None, description="The following work role or education qualification in the timeline.")
+    from_period: str = Field(description="End of the preceding dated period, formatted as YYYY-MM.")
+    to_period: str = Field(description="Start of the following dated period, formatted as YYYY-MM.")
+    gap_months: int = Field(description="Deterministically calculated number of whole calendar months between the two periods.")
+    gap_label: str = Field(description="Human-readable gap duration, for example '3 years' or '4 years 2 months'.")
 
 
 class ContactDetails(BaseModel):
@@ -44,8 +55,10 @@ class ResumeProfile(BaseModel):
     experience: list[Experience] = Field(default_factory=list, description="Every full-time role, part-time role, contract role, and internship listed in work experience, each as a separate entry.")
     total_experience_months: Optional[int] = Field(default=None, description="Deterministically calculated union of parseable work-experience date ranges in whole months. Overlapping roles count only once; internships are included and this value is null when dates cannot be reliably parsed.")
     total_experience_label: Optional[str] = Field(default=None, description="Human-readable calculated total, such as '2 years 4 months'. Only populate when total_experience_months is available.")
+    experience_gaps: list[TimelineGap] = Field(default_factory=list, description="Chronological gaps between separately listed work or internship periods, calculated only from explicit dates. These are periods with no listed work, not proof of unemployment or a reason for the break.")
     projects: list[Project] = Field(default_factory=list, description="Relevant academic, personal, internship, and professional projects.")
-    education: list[Education] = Field(default_factory=list, description="All education entries, including in-progress qualifications.")
+    education: list[Education] = Field(default_factory=list, description="All education entries, including in-progress qualifications. Extract explicit start and end years when shown; never infer them from typical course duration.")
+    education_gaps: list[TimelineGap] = Field(default_factory=list, description="Chronological gaps between education periods, calculated only when the previous qualification end year and next qualification start year are explicitly available. These are timeline gaps, not an inferred reason for the break.")
     certifications: list[str] = Field(default_factory=list, description="Certifications and completed courses explicitly listed.")
     achievements: list[str] = Field(default_factory=list, description="Awards, recognitions, publications, and other accomplishments not already assigned to a role.")
 
