@@ -11,9 +11,15 @@ psycopg[binary]>=3.2,<4
 
 # AI and LLM
 langgraph>=0.4,<1
+langchain>=0.3,<1
+langchain-community>=0.3,<1
+langchain-ollama>=0.3,<1
+langchain-text-splitters>=0.3,<2
 langchain-openai>=0.3,<1
 openai>=1.0,<3
 pydantic>=2.11,<3
+email-validator>=2.2,<3
+faiss-cpu>=1.9,<2
 
 # File storage
 boto3>=1.38,<2
