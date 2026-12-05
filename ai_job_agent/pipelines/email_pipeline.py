@@ -56,39 +56,39 @@ Create a personalized plain-text outreach email."""),
 
 
 def _clean_email_text(value: str) -> str:
-    """Remove markdown and obvious model-generated placeholders from email text."""
+    """Remove Markdown formatting and obvious model-generated placeholders."""
     import re
 
     if not value:
         return ""
 
     text = value.strip()
-    # Remove common Markdown emphasis/code markers and list prefixes.
-    text = re.sub(r"\\*\\*(.*?)\\*\\*", r"\\1", text)
-    text = re.sub(r"(?<!\\*)\\*([^*]+)\\*(?!\\*)", r"\\1", text)
-    text = re.sub(r"`{1,3}", "", text)
-    text = re.sub(r"(?m)^\\s*(?:[-*+]\\s+|\\d+[.)]\\s+)", "", text)
+    # Remove Markdown emphasis/code markers and list prefixes.
+    text = re.sub(r"\*\*(.*?)\*\*", r"\1", text)
+    text = re.sub(r"(?<!\*)\*([^*]+)\*(?!\*)", r"\1", text)
+    text = re.sub(r"[\x60]{1,3}", "", text)
+    text = re.sub(r"(?m)^\s*(?:[-*+]\s+|\d+[.)]\s+)", "", text)
 
-    # Drop lines that are only placeholders or invented contact-link labels.
+    # Remove any line containing a bracketed placeholder or a contact label
+    # without an actual URL/value.
     kept_lines = []
     for line in text.splitlines():
         stripped = line.strip()
-        if re.search(r"\\[[^\\]]+\\]", stripped):
+        if re.search(r"\[[^\]]+\]", stripped):
             continue
         if re.search(
-            r"(?i)\\b(linkedin|github|portfolio)\\b\\s*[:：-]?\\s*$",
+            r"(?i)\b(linkedin|github|portfolio)\b\s*[:：-]?\s*$",
             stripped,
         ):
             continue
         kept_lines.append(stripped)
 
-    text = "\\n".join(kept_lines)
-    text = re.sub(r"[ \\t]+", " ", text)
-    text = re.sub(r" +([,.;!?])", r"\\1", text)
-    text = re.sub(r"(?m)^\\s*[,:;.-]+\\s*$", "", text)
-    text = re.sub(r"\\n{3,}", "\\n\\n", text)
+    text = "\n".join(kept_lines)
+    text = re.sub(r"[ \t]+", " ", text)
+    text = re.sub(r" +([,.;!?])", r"\1", text)
+    text = re.sub(r"(?m)^\s*[,:;.-]+\s*$", "", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
-
 
 def _finalize_email(email: OutreachEmail, resume_profile, job_profile) -> OutreachEmail:
     """Enforce plain-text output and use only verified contact information."""
