@@ -23,7 +23,7 @@ from .splitters import MultiHeaderSplitter
 
 logger = logging.getLogger("ai_job_agent.pipeline")
 
-PIPELINE_VERSION = "7"
+PIPELINE_VERSION = "8"
 
 RESUME_PROMPT = ChatPromptTemplate.from_messages(
     [
@@ -36,11 +36,11 @@ website URL into the matching ContactDetails fields. Preserve the complete URL e
 do not omit links, shorten them, replace them with profile names, or invent missing URLs.
 Also extract all listed skills, every work experience and internship, all projects and their
 technologies/outcomes, complete education details, certifications and achievements. Do not silently drop entries.
-Treat internships as experience: include every internship in the same experience list alongside
-full-time, part-time and contract roles, even when the resume places internships in a separate
-"Internship", "Training", "Work Experience" or "Professional Experience" section. Each internship
-must be its own experience entry with its organization, internship role/title, exact dates and
-responsibilities/achievements when stated. Do not put internships only under projects or omit them.
+CLASSIFY AND KEEP EMPLOYMENT TYPES SEPARATE:
+- Put each regular full-time job in its own experience entry with experience_type="full_time".
+- Put each internship/trainee internship in its own separate entry with experience_type="internship", even when the resume places it under "Internship", "Training", "Work Experience" or "Professional Experience".
+- Use experience_type="part_time" or "contract" only when the resume explicitly identifies that arrangement; otherwise use "other".
+- Never merge an internship into a full-time job or combine their dates/responsibilities. Preserve the organization, title, exact dates and responsibilities/achievements for every entry.
 For each experience entry, preserve its exact start/end dates in the duration field (for example,
 "Jan 2022 - Present"). Do not replace dates with vague phrases such as "1 year" when actual dates are shown.
 For every education entry, extract the full institution/college name, its address or location only
