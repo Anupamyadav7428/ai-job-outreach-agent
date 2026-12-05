@@ -157,7 +157,8 @@ def _calculate_total_experience(profile: ResumeProfile) -> None:
         start_index = start[0] * 12 + start[1]
         end_index = end[0] * 12 + end[1]
         if end_index >= start_index:
-            intervals.append((start_index, end_index))
+            # Treat the end month as an endpoint; a same-month role still counts as one month.
+            intervals.append((start_index, max(end_index, start_index + 1)))
 
     if not intervals:
         profile.total_experience_months = None
@@ -167,12 +168,12 @@ def _calculate_total_experience(profile: ResumeProfile) -> None:
     intervals.sort()
     merged = []
     for start, end in intervals:
-        if merged and start <= merged[-1][1] + 1:
+        if merged and start <= merged[-1][1]:
             merged[-1] = (merged[-1][0], max(merged[-1][1], end))
         else:
             merged.append((start, end))
 
-    total_months = sum(end - start + 1 for start, end in merged)
+    total_months = sum(end - start for start, end in merged)
     years, months = divmod(total_months, 12)
     profile.total_experience_months = total_months
     profile.total_experience_label = " ".join(
