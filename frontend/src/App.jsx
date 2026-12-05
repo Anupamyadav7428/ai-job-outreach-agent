@@ -156,7 +156,7 @@ function App() {
   }
   async function generate() {
     if (!selectedId) { setError("Upload or select a resume first."); return; }
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipientEmail.trim())) { setError("Enter a valid HR or recruiter email address."); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail.trim())) { setError("Enter a valid HR or recruiter email address."); return; }
     if (jobDescription.trim().length < 30) { setError("Add a job description with at least 30 characters."); return; }
     setLoading(true); setError(""); setNotice(""); setResult(null); setEditedEmail(null);
     try {
@@ -213,7 +213,7 @@ function App() {
               <div className="section-heading jd-heading"><div><div className="section-kicker">02 / THE OPPORTUNITY</div><h2>Paste the job description</h2><p>Give the AI the context it needs to make your message relevant.</p></div><div className="step-icon purple"><BriefcaseBusiness size={19}/></div></div>
               <label className="recipient-field"><span><Mail size={14}/> RECIPIENT EMAIL (HR / RECRUITER)</span><input type="email" value={recipientEmail} onChange={e => setRecipientEmail(e.target.value)} placeholder="hr@company.com" autoComplete="email" required/></label>
               <label className="textarea-wrap"><textarea value={jobDescription} onChange={e => setJobDescription(e.target.value)} placeholder={"Paste the role, responsibilities and requirements here…\n\nThe more context you share, the more specific your outreach can be."} maxLength={20000}/><span className="textarea-footer"><span><ShieldCheck size={13}/> Your job description is used only to generate this draft.</span><span>{jobDescription.length.toLocaleString()} / 20,000</span></span></label>
-              <div className="generate-row"><div className="generate-note"><Sparkles size={16}/><span>Resume + role analysis <b>·</b> Personalized draft</span></div><button className="btn btn-primary generate-btn" onClick={generate} disabled={loading || !resumes.length || jobDescription.trim().length < 30 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipientEmail.trim())}>{loading ? <><LoaderCircle className="spin" size={17}/> Building your draft…</> : <><WandSparkles size={17}/> Generate outreach <ArrowRight size={16}/></>}</button></div>
+              <div className="generate-row"><div className="generate-note"><Sparkles size={16}/><span>Resume + role analysis <b>·</b> Personalized draft</span></div><button className="btn btn-primary generate-btn" onClick={generate} disabled={loading || !resumes.length || jobDescription.trim().length < 30 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail.trim())}>{loading ? <><LoaderCircle className="spin" size={17}/> Building your draft…</> : <><WandSparkles size={17}/> Generate outreach <ArrowRight size={16}/></>}</button></div>
             </section>
             {result && <ResultPanel result={result} email={editedEmail || result.email} setEmail={setEditedEmail} copyDraft={copyDraft} copied={copied}/>}
           </div>
