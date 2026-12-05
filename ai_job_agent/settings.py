@@ -168,7 +168,8 @@ if not DEBUG:
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = "DENY"
 
-# LangChain pipeline observability. Keep prompt/resume contents out of logs.
+# LangChain pipeline observability. Verbose output is intended for local debugging only.
+PIPELINE_VERBOSE_OUTPUT = env.bool("PIPELINE_VERBOSE_OUTPUT", default=DEBUG)
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
