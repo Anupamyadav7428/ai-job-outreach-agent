@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight, ArrowUpRight, AtSign, BriefcaseBusiness, Check, CheckCircle2,
-  ChevronDown, CircleHelp, Clipboard, CloudUpload, Code2, FileText, Fingerprint,
-  Github, LayoutDashboard, LoaderCircle, LogOut, Mail, Menu, Plus, RefreshCw,
-  Send, ShieldCheck, Sparkles, Trash2, UserRound, WandSparkles, X, Zap
+  ChevronDown, CircleHelp, Clipboard, CloudUpload, FileText, Fingerprint,
+  LayoutDashboard, LoaderCircle, LogOut, Mail, Menu, Plus, RefreshCw,
+  ShieldCheck, Sparkles, Trash2, UserRound, WandSparkles, X, Zap
 } from "lucide-react";
 
 const API = (import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api").replace(/\/$/, "");
