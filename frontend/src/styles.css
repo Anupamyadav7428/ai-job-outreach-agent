@@ -841,3 +841,38 @@ body { color: #e6edf7; background: #0b1220; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+
+/* Recipient email field in the outreach composer */
+.recipient-field {
+  display: grid;
+  gap: 9px;
+  margin: 18px 0 14px;
+}
+.recipient-field > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #91a2b9;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .09em;
+}
+.recipient-field > span svg { color: #91a8ff; }
+.recipient-field input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid #30425c;
+  border-radius: 10px;
+  outline: none;
+  color: #e1e9f5;
+  background: #0e192a;
+  font: inherit;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.recipient-field input::placeholder { color: #71839c; }
+.recipient-field input:focus {
+  border-color: #6689ff;
+  box-shadow: 0 0 0 3px rgba(77,119,255,.13);
+}
