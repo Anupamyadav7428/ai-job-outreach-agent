@@ -6,77 +6,78 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 class Experience(BaseModel):
-    company: Optional[str] = None
-    role: Optional[str] = None
-    duration: Optional[str] = None
-    responsibilities: list[str] = Field(default_factory=list)
-    achievements: list[str] = Field(default_factory=list)
+    company: Optional[str] = Field(default=None, description="Exact employer or organization name for this work experience or internship.")
+    role: Optional[str] = Field(default=None, description="Job title, position, or internship role held by the candidate.")
+    duration: Optional[str] = Field(default=None, description="Exact date range as written in the resume, including start and end month/year where available; preserve words such as Present.")
+    responsibilities: list[str] = Field(default_factory=list, description="Specific duties and work the candidate personally performed in this role.")
+    achievements: list[str] = Field(default_factory=list, description="Measurable results, impact, awards, or accomplishments explicitly attributed to this role.")
 
 
 class Project(BaseModel):
-    name: Optional[str] = None
-    description: Optional[str] = None
-    technologies: list[str] = Field(default_factory=list)
-    outcomes: list[str] = Field(default_factory=list)
+    name: Optional[str] = Field(default=None, description="Project title or product name.")
+    description: Optional[str] = Field(default=None, description="What the project does, its purpose, and the candidate's contribution.")
+    technologies: list[str] = Field(default_factory=list, description="Programming languages, frameworks, libraries, databases, cloud services, and tools actually used.")
+    outcomes: list[str] = Field(default_factory=list, description="Demonstrable project results, features delivered, scale, or measurable impact; do not invent metrics.")
 
 
 class Education(BaseModel):
-    degree: Optional[str] = None
-    institution: Optional[str] = None
-    graduation_year: Optional[str] = None
+    degree: Optional[str] = Field(default=None, description="Degree, diploma, or qualification pursued or completed.")
+    institution: Optional[str] = Field(default=None, description="College, university, or educational institution name.")
+    graduation_year: Optional[str] = Field(default=None, description="Graduation or expected graduation year exactly as stated.")
 
 
 class ContactDetails(BaseModel):
-    name: Optional[str] = None
-    email: Optional[EmailStr] = None
-    phone: Optional[str] = None
-    linkedin: Optional[str] = None
-    github: Optional[str] = None
-    portfolio: Optional[str] = None
+    name: Optional[str] = Field(default=None, description="Candidate's full name; this person is the email sender, never the recruiter recipient.")
+    email: Optional[EmailStr] = Field(default=None, description="Candidate's own email address from the resume; never use it as the employer recipient.")
+    phone: Optional[str] = Field(default=None, description="Candidate's phone number exactly as written.")
+    linkedin: Optional[str] = Field(default=None, description="Candidate's complete LinkedIn profile URL.")
+    github: Optional[str] = Field(default=None, description="Candidate's complete GitHub profile URL.")
+    portfolio: Optional[str] = Field(default=None, description="Candidate's personal website or portfolio URL, excluding LinkedIn and GitHub.")
 
 
 class ResumeProfile(BaseModel):
     """Facts extracted from a candidate resume; missing facts remain empty."""
 
-    contact: ContactDetails = Field(default_factory=ContactDetails)
-    professional_summary: Optional[str] = None
-    skills: list[str] = Field(default_factory=list)
-    experience: list[Experience] = Field(default_factory=list)
-    projects: list[Project] = Field(default_factory=list)
-    education: list[Education] = Field(default_factory=list)
-    certifications: list[str] = Field(default_factory=list)
-    achievements: list[str] = Field(default_factory=list)
+    contact: ContactDetails = Field(default_factory=ContactDetails, description="Candidate identity and contact details. Candidate is the sender/applicant.")
+    professional_summary: Optional[str] = Field(default=None, description="Resume's own professional summary or objective, preserving stated experience and specialization.")
+    skills: list[str] = Field(default_factory=list, description="Explicitly listed technical and professional skills.")
+    experience: list[Experience] = Field(default_factory=list, description="Every full-time role, part-time role, contract role, and internship listed in work experience, each as a separate entry.")
+    total_experience_months: Optional[int] = Field(default=None, description="Deterministically calculated union of parseable work-experience date ranges in whole months. Overlapping roles count only once; internships are included and this value is null when dates cannot be reliably parsed.")
+    total_experience_label: Optional[str] = Field(default=None, description="Human-readable calculated total, such as '2 years 4 months'. Only populate when total_experience_months is available.")
+    projects: list[Project] = Field(default_factory=list, description="Relevant academic, personal, internship, and professional projects.")
+    education: list[Education] = Field(default_factory=list, description="All education entries, including in-progress qualifications.")
+    certifications: list[str] = Field(default_factory=list, description="Certifications and completed courses explicitly listed.")
+    achievements: list[str] = Field(default_factory=list, description="Awards, recognitions, publications, and other accomplishments not already assigned to a role.")
 
 
 class JobDescriptionProfile(BaseModel):
     """Normalized job requirements extracted from pasted job-description text."""
 
-    company_name: Optional[str] = None
-    job_title: Optional[str] = None
-    location: Optional[str] = None
-    employment_type: Optional[str] = None
-    seniority: Optional[str] = None
-    required_skills: list[str] = Field(default_factory=list)
-    preferred_skills: list[str] = Field(default_factory=list)
-    responsibilities: list[str] = Field(default_factory=list)
-    qualifications: list[str] = Field(default_factory=list)
-    company_context: Optional[str] = None
-    recipient_name: Optional[str] = None
-    recipient_email: Optional[EmailStr] = None
+    company_name: Optional[str] = Field(default=None, description="Hiring company name from the job posting, not a candidate's current or previous employer.")
+    job_title: Optional[str] = Field(default=None, description="Exact advertised position title.")
+    location: Optional[str] = Field(default=None, description="Work location, remote/hybrid arrangement, or city/country.")
+    employment_type: Optional[str] = Field(default=None, description="Employment arrangement such as full-time, internship, contract, or part-time.")
+    seniority: Optional[str] = Field(default=None, description="Advertised experience level or seniority, e.g. entry-level, junior, mid-level, or senior.")
+    required_skills: list[str] = Field(default_factory=list, description="Mandatory skills and technologies explicitly marked as required or essential.")
+    preferred_skills: list[str] = Field(default_factory=list, description="Nice-to-have skills, bonus qualifications, or preferred technologies.")
+    responsibilities: list[str] = Field(default_factory=list, description="Main duties and outcomes expected from the person hired.")
+    qualifications: list[str] = Field(default_factory=list, description="Required education, years of experience, certifications, and other eligibility criteria.")
+    company_context: Optional[str] = Field(default=None, description="Relevant company, product, team, or domain context stated in the posting.")
+    recipient_name: Optional[str] = Field(default=None, description="Recruiter or hiring contact name explicitly provided by the user; not the candidate.")
+    recipient_email: Optional[EmailStr] = Field(default=None, description="Recruiter or hiring contact email explicitly provided by the user; not the candidate's email.")
 
 
 class OutreachEmail(BaseModel):
     """Draft only; this pipeline never sends an email."""
 
-    subject: str
-    recipient: Optional[EmailStr] = None
-    greeting: str
-
-    email_body: str
-    closing: str
-    candidate_name: str
-    matched_skills: list[str] = Field(default_factory=list)
-    personalization_points: list[str] = Field(default_factory=list)
+    subject: str = Field(description="Concise, relevant email subject line.")
+    recipient: Optional[EmailStr] = Field(default=None, description="Employer/recruiter destination email supplied by the candidate; never the candidate's own email.")
+    greeting: str = Field(description="Greeting addressed to the recruiter only. Use 'Hello,' if their name is unknown.")
+    email_body: str = Field(description="Short, professional plain-text body connecting verified candidate experience and skills to this specific role.")
+    closing: str = Field(description="Professional sign-off; candidate contact details may be appended only when present in the resume.")
+    candidate_name: str = Field(description="Candidate's full name as sender/signature, not the recipient.")
+    matched_skills: list[str] = Field(default_factory=list, description="Skills supported by the resume that directly overlap with job requirements.")
+    personalization_points: list[str] = Field(default_factory=list, description="Brief factual reasons the draft is tailored to this role, based only on resume and job-posting evidence.")
 
     @field_validator("recipient", mode="before")
     @classmethod
