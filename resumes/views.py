@@ -129,7 +129,7 @@ class ResumeDownloadView(APIView):
         return FileResponse(
             resume.file.open("rb"),
             as_attachment=True,
-            filename=f"{resume.title}{'.'.join(resume.file.name.rsplit('.', 1)) if '.' in resume.file.name else ''}",
+            filename=f"{resume.title}.{resume.file.name.rsplit('.', 1)[-1]}",
             content_type=(
                 "application/pdf"
                 if resume.file.name.lower().endswith(".pdf")
