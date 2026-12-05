@@ -167,3 +167,28 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
     X_FRAME_OPTIONS = "DENY"
+
+# LangChain pipeline observability. Keep prompt/resume contents out of logs.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "pipeline": {
+            "format": "%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+        },
+    },
+    "handlers": {
+        "pipeline_console": {
+            "class": "logging.StreamHandler",
+            "level": "INFO",
+            "formatter": "pipeline",
+        },
+    },
+    "loggers": {
+        "ai_job_agent.pipeline": {
+            "handlers": ["pipeline_console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
+}
