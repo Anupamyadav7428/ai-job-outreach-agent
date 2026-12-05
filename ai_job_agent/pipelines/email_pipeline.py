@@ -1,17 +1,17 @@
-"""Parallel resume/job extraction followed by retrieval-grounded email drafting."""
+"""Cached resume processing plus job-specific retrieval and email drafting."""
 
 import logging
+import math
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import BinaryIO
 
-from langchain_core.vectorstores import InMemoryVectorStore
 from langchain_core.prompts import ChatPromptTemplate
 
 from .job_description_pipeline import extract_job_description
-from .llm import get_chat_model, get_embeddings
+from .llm import get_embeddings, get_chat_model
 from .observability import invoke_with_logs, log_step_output
-from .resume_pipeline import extract_resume
+from .resume_pipeline import get_or_process_resume
 from .schemas import JobDescriptionProfile, OutreachEmail
 
 logger = logging.getLogger("ai_job_agent.pipeline")
@@ -42,10 +42,31 @@ Create a personalized outreach email."""),
 )
 
 
-def _retrieve_relevant_resume_chunks(chunks: list, job: JobDescriptionProfile) -> str:
+def _cosine_similarity(left: list[float], right: list[float]) -> float:
+    if not left or not right or len(left) != len(right):
+        return 0.0
+
+    dot_product = sum(a * b for a, b in zip(left, right))
+    left_norm = math.sqrt(sum(value * value for value in left))
+    right_norm = math.sqrt(sum(value * value for value in right))
+
+    if not left_norm or not right_norm:
+        return 0.0
+
+    return dot_product / (left_norm * right_norm)
+
+
+def _retrieve_relevant_resume_chunks(
+    chunks: list,
+    document_embeddings: list[list[float]],
+    job: JobDescriptionProfile,
+) -> str:
     if not chunks:
         logger.warning("[retrieval] No resume chunks available; continuing without context")
         return ""
+
+    if len(chunks) != len(document_embeddings):
+        raise ValueError("Resume chunks and cached embeddings are out of sync.")
 
     query_parts = [job.job_title or "", job.company_name or ""]
     query_parts.extend(job.required_skills)
@@ -57,32 +78,54 @@ def _retrieve_relevant_resume_chunks(chunks: list, job: JobDescriptionProfile) -
         query = "candidate experience skills projects education"
 
     logger.info(
-        "[retrieval] Building in-memory vector index from %d resume chunk(s)",
-        len(chunks),
+        "[retrieval] Embedding job-specific query and comparing it with %d cached "
+        "resume vectors",
+        len(document_embeddings),
     )
-    vector_store = InMemoryVectorStore.from_documents(chunks, get_embeddings())
-    top_k = min(5, len(chunks))
-    logger.info("[retrieval] Running semantic similarity search (top_k=%d)", top_k)
-    matches = vector_store.similarity_search(query, k=top_k)
-    logger.info("[retrieval] Retrieved %d relevant resume chunk(s)", len(matches))
+    query_embedding = get_embeddings().embed_query(query)
+
+    ranked = sorted(
+        (
+            (
+                _cosine_similarity(query_embedding, vector),
+                index,
+                chunk,
+            )
+            for index, (chunk, vector) in enumerate(
+                zip(chunks, document_embeddings)
+            )
+        ),
+        key=lambda item: item[0],
+        reverse=True,
+    )
+    top_matches = ranked[: min(5, len(ranked))]
+    logger.info("[retrieval] Retrieved %d relevant resume chunk(s)", len(top_matches))
     log_step_output("Top retrieved resume chunks", [
-        {"rank": index + 1, "section": item.metadata.get("section", "General"), "text": item.page_content}
-        for index, item in enumerate(matches)
+        {
+            "rank": index + 1,
+            "similarity": round(score, 4),
+            "section": chunk.metadata.get("section", "General"),
+            "text": chunk.page_content,
+        }
+        for index, (score, _chunk_index, chunk) in enumerate(top_matches)
     ])
-    return "\n\n".join(
-        f"[Resume section: {item.metadata.get('section', 'General')}]\n{item.page_content}"
-        for item in matches
+    return "\\n\\n".join(
+        f"[Resume section: {chunk.metadata.get('section', 'General')}]\\n{chunk.page_content}"
+        for _score, _chunk_index, chunk in top_matches
     )
 
 
 def generate_outreach_email(
     resume_source: str | Path | BinaryIO,
     job_description_text: str,
+    user_id: int,
+    resume_hash: str,
 ) -> dict:
-    """Run both extraction pipelines concurrently, then generate one email.
+    """Run cached resume processing and fresh JD extraction, then draft an email.
 
-    resume_source may be a stored resume path or an opened binary file
-    (for example, a Django FieldFile). The function never sends the email.
+    Resume extraction and document embeddings are reused for the same PDF hash.
+    The job query is still embedded for each new JD because retrieval is
+    job-specific. This function never sends the email.
     """
     if not job_description_text or not job_description_text.strip():
         raise ValueError("Job description cannot be empty.")
@@ -90,19 +133,33 @@ def generate_outreach_email(
     logger.info("[pipeline] Starting AI outreach generation")
     log_step_output("Incoming job description", job_description_text.strip())
     logger.info(
-        "[pipeline] Running resume extraction and job-description extraction in parallel"
+        "[pipeline] Running cached resume lookup/processing and job extraction in parallel"
     )
-    # These two independent extraction pipelines execute concurrently.
     with ThreadPoolExecutor(max_workers=2) as executor:
-        resume_future = executor.submit(extract_resume, resume_source)
-        job_future = executor.submit(extract_job_description, job_description_text)
-        resume_profile, resume_chunks = resume_future.result()
+        resume_future = executor.submit(
+            get_or_process_resume,
+            resume_source,
+            user_id,
+            resume_hash,
+        )
+        job_future = executor.submit(
+            extract_job_description,
+            job_description_text,
+        )
+        resume_profile, resume_chunks, resume_vectors, cache_hit = resume_future.result()
         job_profile, _job_chunks = job_future.result()
 
-    logger.info("[pipeline] Both extraction branches completed")
+    logger.info(
+        "[pipeline] Resume processing cache %s",
+        "HIT" if cache_hit else "MISS",
+    )
     log_step_output("Resume profile passed to retrieval and generation", resume_profile.model_dump(mode="json"))
     log_step_output("Job profile passed to retrieval and generation", job_profile.model_dump(mode="json"))
-    resume_context = _retrieve_relevant_resume_chunks(resume_chunks, job_profile)
+    resume_context = _retrieve_relevant_resume_chunks(
+        resume_chunks,
+        resume_vectors,
+        job_profile,
+    )
 
     logger.info("[pipeline] Generating structured OutreachEmail draft with Ollama")
     structured_llm = get_chat_model().with_structured_output(OutreachEmail)
@@ -122,4 +179,5 @@ def generate_outreach_email(
         "resume_profile": resume_profile.model_dump(mode="json"),
         "job_description_profile": job_profile.model_dump(mode="json"),
         "email": email.model_dump(mode="json"),
+        "resume_cache_hit": cache_hit,
     }
