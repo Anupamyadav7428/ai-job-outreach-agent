@@ -24,10 +24,10 @@ EMAIL_PROMPT = ChatPromptTemplate.from_messages(
 
 IDENTITY AND ROLE DEFINITIONS — FOLLOW THESE STRICTLY:
 - CANDIDATE / EMPLOYEE / SENDER: the person whose resume is uploaded. This person is applying for the job and is sending the email. Their name and career details come only from the Candidate Profile.
-- EMPLOYER / RECRUITER / RECIPIENT: the person the candidate is contacting about the job. Their contact name and email come only from the explicitly supplied Employer Details. They are the recipient, never the sender.
+- EMPLOYER / RECRUITER / RECIPIENT: the person or hiring team the candidate is contacting about the job. A recruiter name may come from explicitly entered Employer Details or a clearly identified recruiter/hiring contact in the job description. They are the recipient, never the sender.
 - The candidate and employer are two different people. NEVER swap their names, email addresses, or roles.
 - The candidate's name must NEVER appear in the greeting or be addressed as the recipient. For example, if the candidate is Anupam Yadav, NEVER write "Hi Anupam" or "Hello Anupam".
-- The greeting addresses ONLY the employer/recruiter. Use "Hi {employer_name}," when an employer name is supplied; otherwise use "Hello,".
+- The greeting addresses ONLY the employer/recruiter. If a recruiter/hiring contact's personal name is explicitly available, use a natural greeting such as "Hi [First Name]," or "Dear [Full Name],". If no individual name is available, use "Dear Hiring Team,". Never guess a name or address the candidate.
 - The candidate is the sender. Use the candidate's name only in the separate candidate_name field, not as the greeting, recipient, or a person being addressed.
 - The employer's email is the recipient email. Never put the candidate's email in the recipient field.
 - The company is the employer's organization, not the candidate's previous employer. Do not confuse current/past employers listed in the resume with the hiring company.
@@ -62,7 +62,7 @@ CRITICAL OUTPUT STYLE:
 - Never output placeholders or bracketed text such as [Company Name], [Your Name],
   [LinkedIn URL], [GitHub], or [Recipient Name].
 - If company_name is missing, do not mention a company or write a company placeholder.
-- The greeting must address the employer/recruiter only. If employer_name is missing, use exactly "Hello,". Never use the candidate's name in the greeting.
+- The greeting must address the employer/recruiter only. Use the explicitly supplied recruiter name or clearly identified contact name from the job description when available; otherwise use exactly "Dear Hiring Team,". Never use the candidate's name in the greeting.
 - Do not repeat the greeting or address the candidate inside email_body; greeting is a separate field.
 - If the candidate's name is missing, leave candidate_name empty. Do not use
   "Candidate", "Your Name", or any other substitute.
@@ -141,10 +141,16 @@ def _finalize_email(
     email.candidate_name = (resume_profile.contact.name or "").strip()
     email.recipient = employer_email or None
 
-    # Set the greeting in code so the model cannot accidentally address the
-    # candidate (the sender) instead of the employer (the recipient).
-    safe_employer_name = (employer_name or "").strip()
-    email.greeting = f"Hi {safe_employer_name}," if safe_employer_name else "Hello,"
+    # Prefer a recruiter name entered by the user; otherwise use a name
+    # explicitly extracted from the job description. Never guess a contact.
+    safe_employer_name = (
+        employer_name or getattr(job_profile, "recipient_name", None) or ""
+    ).strip()
+    email.greeting = (
+        f"Hi {safe_employer_name.split()[0]},"
+        if safe_employer_name
+        else "Dear Hiring Team,"
+    )
 
     if not email.closing:
         email.closing = "Best regards,"
@@ -286,10 +292,11 @@ def generate_outreach_email(
     log_step_output("Resume profile passed to retrieval and generation", resume_profile.model_dump(mode="json"))
     log_step_output("Job profile passed to retrieval and generation", job_profile.model_dump(mode="json"))
     # Employer contact details are supplied by the candidate in the request.
-    # They take precedence over anything the model may extract from pasted text.
+    # User-entered contact details take precedence. If no recruiter name was
+    # entered, retain a clearly identified contact extracted from the JD.
     employer_name = (employer_name or "").strip()
     employer_email = (employer_email or "").strip()
-    job_profile.recipient_name = employer_name or None
+    job_profile.recipient_name = employer_name or job_profile.recipient_name
     job_profile.recipient_email = employer_email or None
 
     resume_context = _retrieve_relevant_resume_chunks(
