@@ -20,7 +20,7 @@ from .splitters import MultiHeaderSplitter
 
 logger = logging.getLogger("ai_job_agent.pipeline")
 
-PIPELINE_VERSION = "2"
+PIPELINE_VERSION = "3"
 
 RESUME_PROMPT = ChatPromptTemplate.from_messages(
     [
