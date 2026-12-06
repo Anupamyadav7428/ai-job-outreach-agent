@@ -119,7 +119,7 @@ function App() {
   }
   async function copyDraft() {
     if (!editedEmail) return;
-    const text = [editedEmail.subject, "", editedEmail.greeting, editedEmail.email_body, editedEmail.closing, editedEmail.candidate_name].filter(Boolean).join("\n\n");
+    const text = [editedEmail.subject, "", editedEmail.greeting, editedEmail.email_body, editedEmail.closing].filter(Boolean).join("\n\n");
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800); }
     catch { setError("Clipboard access was blocked by your browser."); }
   }
