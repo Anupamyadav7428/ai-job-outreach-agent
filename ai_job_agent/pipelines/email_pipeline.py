@@ -331,6 +331,12 @@ def generate_outreach_email(
         resume_profile, resume_chunks, resume_vectors, cache_hit = resume_future.result()
         job_profile, _job_chunks = job_future.result()
 
+    # Prefer a position title explicitly stated in the original posting over
+    # a model-inferred title (for example, do not turn SDE into Java Developer).
+    explicit_job_title = _extract_role_from_job_description(job_description_text)
+    if explicit_job_title:
+        job_profile.job_title = explicit_job_title
+
     logger.info(
         "[pipeline] Resume processing cache %s",
         "HIT" if cache_hit else "MISS",
