@@ -60,6 +60,25 @@ class EmailSubjectTests(TestCase):
             "Application for Machine Learning Engineer Position",
         )
 
+    def test_subject_recovers_exact_role_from_application_sentence(self):
+        job = SimpleNamespace(job_title=None, company_name="Zimong")
+
+        self.assertEqual(
+            _build_email_subject(
+                job,
+                "I am writing to apply for the Software Development Engineer position at Zimong.",
+            ),
+            "Application for Software Development Engineer Position",
+        )
+
+    def test_subject_does_not_duplicate_position_suffix(self):
+        job = SimpleNamespace(job_title="Software Development Engineer Position")
+
+        self.assertEqual(
+            _build_email_subject(job),
+            "Application for Software Development Engineer Position",
+        )
+
     def test_subject_is_single_line_and_trimmed(self):
         job = SimpleNamespace(job_title="  Java Developer\n  ")
 
