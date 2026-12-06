@@ -44,7 +44,7 @@ class EmailSubjectTests(TestCase):
         self.assertEqual(
             _build_email_subject(
                 job,
-                "Position: Senior Python Backend Developer\\nResponsibilities: Build APIs",
+                "Position: Senior Python Backend Developer\nResponsibilities: Build APIs",
             ),
             "Application for Senior Python Backend Developer",
         )
