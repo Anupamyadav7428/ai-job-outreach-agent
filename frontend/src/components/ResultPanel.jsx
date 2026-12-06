@@ -1,5 +1,22 @@
 import { BriefcaseBusiness, Check, CheckCircle2, Clipboard, Mail, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 
+function DetailList({ title, items, renderItem, inline = false }) {
+  if (!Array.isArray(items) || !items.length) return null;
+  return <section className={inline ? "candidate-section candidate-section-inline" : "candidate-section"}>
+    <div className="candidate-section-head"><h3>{title}</h3><span>{items.length}</span></div>
+    <div className={inline ? "candidate-chip-list" : "candidate-section-content"}>{items.map((item, index) => inline
+      ? <span className="candidate-chip-item" key={index}>{renderItem(item, index)}</span>
+      : <article className="candidate-detail-item" key={index}>{renderItem(item, index)}</article>)}</div>
+  </section>;
+}
+
+function DetailValue({ label, value }) {
+  if (value === null || value === undefined || value === "") return null;
+  return <div className="candidate-detail-value"><span>{label}</span><strong>{String(value)}</strong></div>;
+}
+
+function renderExperienceItem(item) { return <><div className="candidate-item-heading"><div><h4>{item.role || "Role not specified"}</h4><p>{item.company || "Company not specified"}</p></div><span className="candidate-period">{item.duration || "Dates not specified"}</span></div>{item.responsibilities?.length > 0 && <><b className="candidate-subheading">Responsibilities</b><ul>{item.responsibilities.map((v,i)=><li key={i}>{v}</li>)}</ul></>}{item.achievements?.length > 0 && <><b className="candidate-subheading">Achievements</b><ul>{item.achievements.map((v,i)=><li key={i}>{v}</li>)}</ul></>}</>; }
+
 function ResultPanel({ result, email, setEmail, copyDraft, copied }) {
   const job = result.job_description_profile || {};
   const resume = result.resume_profile || {};
