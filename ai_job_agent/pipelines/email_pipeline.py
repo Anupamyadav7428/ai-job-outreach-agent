@@ -139,6 +139,8 @@ def _extract_role_from_job_description(job_description_text: str) -> str:
         r"(?im)^\s*(?:job\s*title|position|role|designation|opening)\s*[:：-]\s*([^\r\n.;|]{2,100})",
         r"\b(?:we are|we're|company is)\s+(?:currently\s+)?(?:hiring|seeking|looking for)\s+(?:an?\s+)?([^.;|\r\n]{2,100}?)(?=\s+(?:to join|to work|for our|at our|who will)\b|[.;|\r\n]|$)",
         r"\b(?:hiring|seeking)\s+(?:an?\s+)?([A-Z][A-Za-z0-9 /&+()-]{2,75}?)(?=\s+(?:to join|to work|for our|at our)\b|[.;|\r\n]|$)",
+        r"(?i)\b(?:apply for|application for|position of|role of)\s+(?:the\s+)?([A-Z][A-Za-z0-9 /&+()-]{2,75}?)(?=\s+(?:position|role)\b|\s+at\s+|[.;|\r\n]|$)",
+        r"(?i)\b([A-Z][A-Za-z0-9 /&+()-]{2,75}?)\s+(?:position|role)\s+at\s+[A-Z]",
     )
     for pattern in patterns:
         match = re.search(pattern, text, flags=re.IGNORECASE)
