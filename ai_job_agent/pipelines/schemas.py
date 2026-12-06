@@ -115,7 +115,7 @@ class OutreachEmail(BaseModel):
     greeting: str = Field(description="Greeting addressed to the recruiter only. Use 'Hello,' if their name is unknown.")
     email_body: str = Field(description="Short, professional plain-text body connecting verified candidate experience and skills to this specific role.")
     closing: str = Field(description="Professional sign-off; candidate contact details may be appended only when present in the resume.")
-    candidate_name: str = Field(description="Candidate's full name as sender/signature, not the recipient.")
+    candidate_name: str = Field(default="", description="Candidate's full name as sender/signature, not the recipient. The pipeline fills this from the resume; it may be omitted by the model.")
     matched_skills: list[str] = Field(default_factory=list, description="Skills supported by the resume that directly overlap with job requirements.")
     personalization_points: list[str] = Field(default_factory=list, description="Brief factual reasons the draft is tailored to this role, based only on resume and job-posting evidence.")
 
