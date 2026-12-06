@@ -17,6 +17,11 @@ logger = logging.getLogger("ai_job_agent.pipeline")
 JOB_DESCRIPTION_PROMPT = ChatPromptTemplate.from_messages(
     [
         ("system", """You extract structured job requirements from job-description text.
+JOB TITLE EXTRACTION IS CRITICAL:
+- Extract job_title as the exact advertised position title, preserving its wording and seniority. Look throughout the entire supplied job description, especially its opening lines, headings, "Position", "Role", "Job Title", "We're hiring", "Hiring for", and application instructions.
+- Do not leave job_title null if an explicit position title appears anywhere in the posting.
+- Do not replace the advertised title with a broader skill area or a different role inferred from technologies. For example, if the posting says "Software Development Engineer", return exactly "Software Development Engineer", not "Java Developer" just because Java is a required skill.
+- Do not include the company name, location, employment type, or trailing description in job_title.
 Do not invent a company, contact, skill, qualification or responsibility.
 Extract a recruiter or hiring contact's personal name into recipient_name ONLY
 when the job description clearly identifies that person as the recruiter,
