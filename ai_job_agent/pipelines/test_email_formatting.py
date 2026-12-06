@@ -22,12 +22,20 @@ class EmailSubjectTests(TestCase):
         self.assertNotIn(candidate_name.lower(), subject.lower())
         self.assertEqual(subject, "Application for AI Developer")
 
-    def test_subject_has_safe_fallback_when_role_is_missing(self):
-        job = SimpleNamespace(job_title=None)
+    def test_subject_has_application_fallback_when_role_is_missing(self):
+        job = SimpleNamespace(job_title=None, company_name=None)
 
         self.assertEqual(
             _build_email_subject(job),
-            "Professional Opportunity Inquiry",
+            "Application for the Open Position",
+        )
+
+    def test_subject_uses_company_when_role_is_missing(self):
+        job = SimpleNamespace(job_title=None, company_name="Acme Technologies")
+
+        self.assertEqual(
+            _build_email_subject(job),
+            "Application for a Position at Acme Technologies",
         )
 
     def test_subject_is_single_line_and_trimmed(self):
