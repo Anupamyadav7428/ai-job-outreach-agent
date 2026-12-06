@@ -14,6 +14,9 @@ def _build_chat_model(temperature: float) -> ChatOllama:
         # Qwen reasoning can consume a large amount of time and may leave the
         # structured response channel empty on some Ollama/model combinations.
         reasoning=False,
+        # The resume profile and retrieved passages can consume several thousand
+        # tokens. Keep enough context available for the complete structured reply.
+        num_ctx=int(os.getenv("OLLAMA_NUM_CTX", "8192")),
         num_predict=int(os.getenv("OLLAMA_NUM_PREDICT", "2048")),
     )
 
