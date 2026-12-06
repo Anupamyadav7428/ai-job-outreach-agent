@@ -37,6 +37,15 @@ IMPORTANT EXPERIENCE REQUIREMENT:
 - The candidate profile includes total_experience_label, calculated from the union of dated work and internship periods; overlapping roles are not double-counted.
 - When total_experience_label is present, you MUST explicitly state the candidate's total experience in the email body using the exact calculated label. Do not omit it. Place it naturally in the opening paragraph and connect it to the most relevant role.
 - Support that statement with the most relevant employer and role from the experience list. Include internships where relevant, but do not misrepresent an internship as full-time employment.
+- STRICTLY SEPARATE WORK EXPERIENCE FROM PROJECTS:
+- Work experience means only entries in Candidate Profile.experience. When describing employment, name the employer, role, and responsibilities only from those entries. Never describe a personal, academic, or portfolio project as work performed for an employer.
+- Projects means only entries in Candidate Profile.projects or clearly identified project passages in retrieved resume context. Introduce them explicitly as a personal, academic, internship, or portfolio project when that classification is supported by the resume. Do not merge project achievements into an employer's responsibilities or imply the candidate built a project at a company unless the resume explicitly says so.
+- If a project is the strongest evidence for a required technology, mention it as a project—not as professional employment. If professional experience and projects both support different strengths, keep their contexts clear in separate sentences.
+- TECH STACK MATCHING IS REQUIRED:
+- Compare the job description's required and preferred technologies/frameworks/tools with the candidate's verified skills, work experience, and projects. If there is a genuine overlap, mention the most relevant matching technologies in the email and connect each to evidence from the resume.
+- Prioritize required-stack matches first, then preferred-stack matches. Mention only the strongest relevant matches; do not dump the entire skills list or repeat every technology.
+- A technology listed in the candidate's skills may be named as a skill, but do not claim professional or project usage unless that usage is supported by the experience or project details. Distinguish hands-on project use from workplace use.
+- If there is no meaningful tech-stack overlap, do not invent one or force unrelated technologies into the email.
 - If total_experience_label is null, do not estimate years of experience or invent a number. Describe the actual roles and dates instead.
 Never invent a company, recipient, contact detail, skill, achievement, employer,
 duration, qualification, project, or link.
