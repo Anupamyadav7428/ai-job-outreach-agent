@@ -38,6 +38,28 @@ class EmailSubjectTests(TestCase):
             "Application for a Position at Acme Technologies",
         )
 
+    def test_subject_recovers_position_label_from_job_description(self):
+        job = SimpleNamespace(job_title=None, company_name=None)
+
+        self.assertEqual(
+            _build_email_subject(
+                job,
+                "Position: Senior Python Backend Developer\\nResponsibilities: Build APIs",
+            ),
+            "Application for Senior Python Backend Developer",
+        )
+
+    def test_subject_recovers_role_from_hiring_sentence(self):
+        job = SimpleNamespace(job_title=None, company_name=None)
+
+        self.assertEqual(
+            _build_email_subject(
+                job,
+                "We are hiring a Machine Learning Engineer to join our team.",
+            ),
+            "Application for Machine Learning Engineer",
+        )
+
     def test_subject_is_single_line_and_trimmed(self):
         job = SimpleNamespace(job_title="  Java Developer\n  ")
 
