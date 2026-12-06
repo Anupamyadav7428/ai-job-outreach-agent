@@ -8,7 +8,8 @@ The AI layer is implemented with LangChain and a local Ollama server. It has two
 2. **Job-description pipeline**: pasted job description -> MultiHeaderSplitter -> Ollama structured extraction -> JobDescriptionProfile.
 3. **Email pipeline**: looks up the user's resume-processing cache while extracting the job description concurrently. It reuses cached resume profile/chunks/document embeddings when possible, embeds the new job-specific query, ranks resume chunks by cosine similarity, and asks Ollama for an OutreachEmail draft.
 
-The email is returned as a draft. No email is sent.
+The email is returned as an editable draft. The user can explicitly send the
+reviewed message with the **Send email** button; generation alone never sends.
 
 ## Local setup
 
@@ -57,6 +58,34 @@ The endpoint only uses resumes owned by the authenticated user. It returns:
 - `resume_profile`: structured candidate details extracted from the PDF.
 - `job_description_profile`: structured job requirements.
 - `email`: subject, greeting, body, closing and matched skills.
+
+To send the reviewed draft, use the authenticated endpoint:
+
+`POST /api/resumes/send-email/`
+
+```json
+{
+  "recipient": "recruiter@example.com",
+  "subject": "Application for Backend Developer",
+  "body": "Hello,\n\nI am interested in the role..."
+}
+```
+
+Configure outbound SMTP in the backend `.env` before sending. For Gmail, use
+an app password (not the account password):
+
+```env
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USE_TLS=true
+EMAIL_HOST_USER=your-address@gmail.com
+EMAIL_HOST_PASSWORD=your-google-app-password
+DEFAULT_FROM_EMAIL=your-address@gmail.com
+```
+
+When SMTP credentials are absent, the backend retains the console email
+backend for development and the send endpoint responds that delivery is not
+configured. Replies are directed to the authenticated user's account email.
 
 Existing resume selection is supported by passing the selected saved resume ID. Uploading a new resume and then calling the same endpoint is also supported. The response includes `resume_cache_hit` to indicate whether the saved resume's extraction and document embeddings were reused.
 

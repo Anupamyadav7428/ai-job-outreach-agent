@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, Check, CheckCircle2, Clipboard, Mail, ShieldCheck, Sparkles, UserRound } from "lucide-react";
+import { BriefcaseBusiness, Check, CheckCircle2, Clipboard, LoaderCircle, Mail, Send, ShieldCheck, Sparkles, UserRound } from "lucide-react";
 
 function DetailList({ title, items, renderItem, inline = false }) {
   if (!Array.isArray(items) || !items.length) return null;
@@ -48,7 +48,7 @@ function parseEmailMessage(value) {
   };
 }
 
-function ResultPanel({ result, email, setEmail, copyDraft, copied }) {
+function ResultPanel({ result, email, selectedResumeName, setEmail, copyDraft, copied, sendEmail, sending, sent }) {
   const job = result.job_description_profile || {};
   const resume = result.resume_profile || {};
   const contact = resume.contact || {};
@@ -84,7 +84,7 @@ function ResultPanel({ result, email, setEmail, copyDraft, copied }) {
     </section>
 
     {!!email?.matched_skills?.length && <div className="skill-match"><span>SKILL ALIGNMENT WITH THIS ROLE</span><div className="chips">{email.matched_skills.map(skill => <span className="skill-chip" key={skill}><Check size={12}/>{skill}</span>)}</div></div>}
-    <div className="email-editor"><div className="editor-top"><span><Mail size={15}/> EMAIL COMPOSER</span><span className="editable-label">EDITABLE DRAFT</span></div><label className="editor-field"><span>SUBJECT</span><input value={email?.subject || ""} onChange={update("subject")}/></label><label className="editor-field"><span>MESSAGE</span><textarea value={[email?.greeting, email?.email_body, email?.closing].filter(Boolean).join("\n\n")} onChange={e => {const parsed=parseEmailMessage(e.target.value);setEmail(prev=>({...prev,...parsed}));}} rows={11}/></label><div className="editor-actions"><span><ShieldCheck size={14}/> Nothing is sent from this workspace.</span><button className="btn btn-primary" onClick={copyDraft}>{copied ? <><Check size={16}/> Copied</> : <><Clipboard size={16}/> Copy email</>}</button></div></div>
+    <div className="email-editor"><div className="editor-top"><span><Mail size={15}/> EMAIL COMPOSER</span><span className="editable-label">{selectedResumeName ? `ATTACHMENT: ${selectedResumeName}` : "EDITABLE DRAFT"}</span></div><label className="editor-field"><span>SUBJECT</span><input value={email?.subject || ""} onChange={update("subject")}/></label><label className="editor-field"><span>MESSAGE</span><textarea value={[email?.greeting, email?.email_body, email?.closing].filter(Boolean).join("\n\n")} onChange={e => {const parsed=parseEmailMessage(e.target.value);setEmail(prev=>({...prev,...parsed}));}} rows={11}/></label>    <div className="editor-actions"><span><ShieldCheck size={14}/> {selectedResumeName ? `Selected resume attached: ${selectedResumeName}` : "Review your draft before sending."}</span><div className="editor-action-buttons"><button className="btn btn-secondary" onClick={copyDraft}>{copied ? <><Check size={16}/> Copied</> : <><Clipboard size={16}/> Copy email</>}</button><button className="btn btn-primary" onClick={sendEmail} disabled={sending || sent || !email?.subject?.trim() || ![email?.greeting, email?.email_body, email?.closing].some(part => part?.trim())}>{sending ? <><LoaderCircle className="spin" size={16}/> Sending…</> : sent ? <><CheckCircle2 size={16}/> Email sent</> : <><Send size={16}/> Send email</>}</button></div></div></div>
     {!!email?.personalization_points?.length && <div className="personalization"><strong><Sparkles size={15}/> Why this message is personal</strong><ul>{email.personalization_points.map((p,i)=><li key={i}>{p}</li>)}</ul></div>}
   </section>;
 }

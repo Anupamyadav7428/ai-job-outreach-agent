@@ -93,3 +93,30 @@ class GenerateOutreachEmailRequestSerializer(serializers.Serializer):
         required=False,
         allow_blank=True,
     )
+
+
+class SendOutreachEmailSerializer(serializers.Serializer):
+    recipient = serializers.EmailField()
+    resume_id = serializers.IntegerField(min_value=1)
+    subject = serializers.CharField(
+        max_length=998,
+        trim_whitespace=True,
+    )
+    body = serializers.CharField(
+        max_length=20000,
+        trim_whitespace=True,
+    )
+
+    def validate_subject(self, value):
+        if not value:
+            raise serializers.ValidationError("Email subject cannot be empty.")
+        if "\r" in value or "\n" in value:
+            raise serializers.ValidationError(
+                "Email subject cannot contain line breaks."
+            )
+        return value
+
+    def validate_body(self, value):
+        if not value:
+            raise serializers.ValidationError("Email message cannot be empty.")
+        return value

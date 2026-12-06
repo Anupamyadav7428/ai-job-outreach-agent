@@ -1,4 +1,5 @@
 import logging
+import mimetypes
 
 from django.db import transaction
 from django.http import FileResponse
@@ -10,6 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from ai_job_agent.pipelines.email_pipeline import generate_outreach_email
+from tools.sendmail import EmailDeliveryNotConfigured, send_email
 
 from .models import Resume, ResumeProcessingCache
 from .serializers import (
@@ -17,6 +19,7 @@ from .serializers import (
     ResumeCreateSerializer,
     ResumeSerializer,
     ResumeUpdateSerializer,
+    SendOutreachEmailSerializer,
 )
 from .utils import calculate_file_hash
 
@@ -200,3 +203,77 @@ class GenerateOutreachEmailView(APIView):
             )
 
         return Response(result, status=status.HTTP_200_OK)
+
+
+class SendOutreachEmailView(APIView):
+    """Send the user's reviewed outreach draft through configured SMTP."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = SendOutreachEmailSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        email = serializer.validated_data
+        resume = get_object_or_404(
+            Resume,
+            pk=email["resume_id"],
+            user=request.user,
+        )
+        if not resume.file:
+            return Response(
+                {"detail": "The selected resume file could not be found."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        try:
+            resume.file.open("rb")
+            try:
+                resume_content = resume.file.read()
+            finally:
+                resume.file.close()
+
+            extension = resume.file.name.rsplit(".", 1)[-1].lower()
+            filename = f"{resume.title}.{extension}"
+            mime_type = (
+                mimetypes.guess_type(filename)[0]
+                or (
+                    "application/pdf"
+                    if extension == "pdf"
+                    else "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                )
+            )
+            send_email(
+                to=email["recipient"],
+                subject=email["subject"],
+                body=email["body"],
+                reply_to=request.user.email,
+                attachment={
+                    "filename": filename,
+                    "content": resume_content,
+                    "mime_type": mime_type,
+                },
+            )
+        except EmailDeliveryNotConfigured as exc:
+            return Response(
+                {"detail": str(exc)},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        except Exception:
+            logger.exception(
+                "Outreach email delivery failed for user %s",
+                request.user.pk,
+            )
+            return Response(
+                {
+                    "detail": (
+                        "Email could not be sent. Check the email server "
+                        "configuration and try again."
+                    )
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
+
+        return Response(
+            {"message": "Email sent successfully."},
+            status=status.HTTP_200_OK,
+        )

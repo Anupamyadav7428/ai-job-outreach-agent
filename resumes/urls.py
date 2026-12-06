@@ -5,11 +5,17 @@ from .views import (
     ResumeDetailView,
     ResumeDownloadView,
     ResumeListCreateView,
+    SendOutreachEmailView,
     SetDefaultResumeView,
 )
 
 urlpatterns = [
     path("", ResumeListCreateView.as_view(), name="resume-list-create"),
+    path(
+        "send-email/",
+        SendOutreachEmailView.as_view(),
+        name="resume-send-email",
+    ),
     path(
         "<int:pk>/generate-email/",
         GenerateOutreachEmailView.as_view(),
