@@ -125,6 +125,16 @@ def _clean_email_text(value: str) -> str:
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 
+def _build_email_subject(job_profile: JobDescriptionProfile) -> str:
+    """Build a stable, role-focused subject without exposing the candidate's name."""
+    role = _clean_email_text(job_profile.job_title or "")
+    if not role:
+        return "Professional Opportunity Inquiry"
+    # Keep the subject concise while preserving the advertised role title.
+    role = role[:72].rstrip(" -|:")
+    return f"Application for {role}"
+
+
 def _finalize_email(
     email: OutreachEmail,
     resume_profile,
@@ -133,7 +143,7 @@ def _finalize_email(
     employer_email: str = "",
 ) -> OutreachEmail:
     """Enforce sender/recipient roles and use only explicitly supplied identities."""
-    email.subject = _clean_email_text(email.subject)
+    email.subject = _build_email_subject(job_profile)
     email.email_body = _clean_email_text(email.email_body)
     email.closing = _clean_email_text(email.closing)
 
