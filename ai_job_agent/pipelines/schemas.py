@@ -81,7 +81,30 @@ class JobDescriptionProfile(BaseModel):
     qualifications: list[str] = Field(default_factory=list, description="Required education, years of experience, certifications, and other eligibility criteria.")
     company_context: Optional[str] = Field(default=None, description="Relevant company, product, team, or domain context stated in the posting.")
     recipient_name: Optional[str] = Field(default=None, description="Recruiter or hiring contact name explicitly provided by the user; not the candidate.")
-    recipient_email: Optional[EmailStr] = Field(default=None, description="Recruiter or hiring contact email explicitly provided by the user; not the candidate's email.")
+    recipient_email: Optional[EmailStr] = Field(default=None, description="One recruiter or hiring contact email; when multiple are listed, retain the first valid address. Never use the candidate's email.")
+
+    @field_validator("recipient_email", mode="before")
+    @classmethod
+    def normalize_recipient_email(cls, value):
+        """Accept one address when model output contains several contacts."""
+        import re
+
+        if value is None:
+            return None
+        if not isinstance(value, str):
+            return value
+
+        text = value.strip()
+        if text.lower() in {"", "not provided", "not available", "n/a", "none", "null", "unknown"}:
+            return None
+
+        # Extract one address before EmailStr validation. This handles model output
+        # such as "first@example.com, second@example.com" for a single-email field.
+        matches = re.findall(
+            r"[A-Za-z0-9.!#$%&'*+/=?^_{}|~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?)+",
+            text,
+        )
+        return matches[0] if matches else None
 
 
 class OutreachEmail(BaseModel):
