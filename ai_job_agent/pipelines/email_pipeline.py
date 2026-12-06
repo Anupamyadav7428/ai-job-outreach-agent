@@ -160,7 +160,8 @@ def _build_email_subject(
     if role:
         # Preserve the advertised title and explicitly identify it as a position.
         role = role[:72].rstrip(" -|:")
-        role = __import__("re").sub(r"(?i)\\s+(?:role|position)$", "", role).strip()
+        import re
+        role = re.sub(r"(?i)\s+(?:role|position)$", "", role).strip()
         return f"Application for {role} Position"
 
     company = _clean_email_text(getattr(job_profile, "company_name", "") or "")
