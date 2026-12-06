@@ -12,6 +12,27 @@ import {
 
 
 
+function normalizeEmailDraft(email) {
+  if (!email) return email;
+
+  const bodyParagraphs = String(email.email_body || "")
+    .split(/\n\s*\n/)
+    .map(part => part.trim())
+    .filter(Boolean);
+  const bodyParagraphSet = new Set(bodyParagraphs);
+  const closingParagraphs = String(email.closing || "")
+    .split(/\n\s*\n/)
+    .map(part => part.trim())
+    .filter(Boolean);
+
+  return {
+    ...email,
+    closing: closingParagraphs
+      .filter(paragraph => !bodyParagraphSet.has(paragraph))
+      .join("\n\n")
+  };
+}
+
 function App() {
   const [tokens, setTokenState] = useState(readTokens);
   const [user, setUser] = useState(null);
@@ -38,7 +59,7 @@ function App() {
       const saved = JSON.parse(localStorage.getItem(key) || "null");
       if (!saved?.result) return;
       setResult(saved.result);
-      setEditedEmail(saved.editedEmail || saved.result.email || null);
+      setEditedEmail(normalizeEmailDraft(saved.editedEmail || saved.result.email || null));
       setJobDescription(saved.jobDescription || "");
       setRecipientEmail(saved.recipientEmail || "");
     } catch {
@@ -113,13 +134,14 @@ function App() {
     setLoading(true); setError(""); setNotice(""); setResult(null); setEditedEmail(null);
     try {
       const data = await api(`/resumes/${selectedId}/generate-email/`, { method: "POST", body: JSON.stringify({ job_description: jobDescription.trim(), employer_email: recipientEmail.trim() }) });
-      setResult(data); setEditedEmail(data.email); setActiveTab("compose"); setNotice("Your personalized email draft is ready.");
+      setResult(data); setEditedEmail(normalizeEmailDraft(data.email)); setActiveTab("compose"); setNotice("Your personalized email draft is ready.");
     } catch (err) { setError(err.message); }
     finally { setLoading(false); }
   }
   async function copyDraft() {
     if (!editedEmail) return;
-    const text = [editedEmail.subject, "", editedEmail.greeting, editedEmail.email_body, editedEmail.closing].filter(Boolean).join("\n\n");
+    const draft = normalizeEmailDraft(editedEmail);
+    const text = [draft.subject, "", draft.greeting, draft.email_body, draft.closing].filter(Boolean).join("\n\n");
     try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1800); }
     catch { setError("Clipboard access was blocked by your browser."); }
   }
