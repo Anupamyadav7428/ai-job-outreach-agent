@@ -1,64 +1,16 @@
 import { api, readTokens, saveTokens, clearTokens, draftStorageKey } from "./services/api.js";
+import { Brand } from "./components/Brand.jsx";
+import { AuthScreen } from "./components/AuthScreen.jsx";
+import { ResumeLibrary } from "./components/ResumeLibrary.jsx";
+import { ResultPanel } from "./components/ResultPanel.jsx";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowRight, ArrowUpRight, AtSign, BriefcaseBusiness, Check, CheckCircle2,
-  ChevronDown, CircleHelp, Clipboard, CloudUpload, FileText, Fingerprint,
-  LayoutDashboard, LoaderCircle, LogOut, Mail, Menu, Plus, RefreshCw,
-  ShieldCheck, Sparkles, Trash2, UserRound, WandSparkles, X, Zap
+  ArrowUpRight, BriefcaseBusiness, CheckCircle2, ChevronDown, CircleHelp,
+  CloudUpload, FileText, LayoutDashboard, LoaderCircle, LogOut, Mail, Menu,
+  Plus, RefreshCw, ShieldCheck, Sparkles, X, Zap, WandSparkles
 } from "lucide-react";
 
-function Brand({ compact = false }) {
-  return <div className="brand"><div className="brand-mark"><WandSparkles size={19}/></div>{!compact && <span>outreach<span className="brand-accent">.ai</span></span>}</div>;
-}
-function Field({ label, icon: Icon, ...props }) {
-  return <label className="field"><span className="field-label">{label}</span><span className="field-control">{Icon && <Icon size={17}/>}<input {...props}/></span></label>;
-}
-function AuthScreen({ onAuth }) {
-  const [mode, setMode] = useState("login");
-  const [form, setForm] = useState({ email: "", password: "", password2: "", first_name: "", last_name: "" });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const update = (key) => (e) => setForm(v => ({ ...v, [key]: e.target.value }));
-  async function submit(e) {
-    e.preventDefault(); setBusy(true); setError("");
-    try {
-      if (mode === "register") {
-        await api("/auth/register/", { method: "POST", body: JSON.stringify(form) });
-      }
-      const tokens = await api("/auth/login/", { method: "POST", body: JSON.stringify({ email: form.email, password: form.password }) }, false);
-      saveTokens(tokens); onAuth();
-    } catch (err) { setError(err.message); }
-    finally { setBusy(false); }
-  }
-  return <main className="auth-shell">
-    <div className="auth-glow glow-one"/><div className="auth-glow glow-two"/>
-    <div className="auth-top"><Brand/><span className="secure-note"><ShieldCheck size={15}/> Private by design</span></div>
-    <section className="auth-layout">
-      <div className="auth-copy">
-        <div className="eyebrow"><span className="pulse-dot"/> YOUR NEXT OPPORTUNITY STARTS HERE</div>
-        <h1>Make your next<br/>move <span className="gradient-text">meaningful.</span></h1>
-        <p>Turn your experience into thoughtful outreach. One tailored message at a time, powered by your resume and the role you want.</p>
-        <div className="auth-proof"><div className="proof-icon"><Sparkles size={18}/></div><div><strong>Personalized, not generic.</strong><span>AI drafts grounded in your actual experience.</span></div></div>
-        <div className="auth-proof"><div className="proof-icon"><Fingerprint size={18}/></div><div><strong>You stay in control.</strong><span>Review, edit and copy every draft. Nothing is sent.</span></div></div>
-        <div className="orbit orbit-a"/><div className="orbit orbit-b"/>
-      </div>
-      <form className="auth-card glass-card" onSubmit={submit}>
-        <div className="auth-card-head"><div className="mini-icon"><Zap size={18}/></div><span className="muted-kicker">WELCOME TO OUTREACH.AI</span></div>
-        <h2>{mode === "login" ? "Welcome back" : "Create your account"}</h2>
-        <p className="subtle">{mode === "login" ? "Pick up where your next opportunity begins." : "A better way to introduce yourself starts here."}</p>
-        {mode === "register" && <div className="two-fields"><Field label="First name" placeholder="Anupam" value={form.first_name} onChange={update("first_name")} required/><Field label="Last name" placeholder="Yadav" value={form.last_name} onChange={update("last_name")} required/></div>}
-        <Field label="Email address" icon={AtSign} type="email" placeholder="you@example.com" value={form.email} onChange={update("email")} required/>
-        <Field label="Password" icon={Fingerprint} type="password" placeholder="Enter your password" value={form.password} onChange={update("password")} required/>
-        {mode === "register" && <Field label="Confirm password" icon={Fingerprint} type="password" placeholder="Repeat your password" value={form.password2} onChange={update("password2")} required/>}
-        {error && <div className="alert error"><CircleHelp size={16}/>{error}</div>}
-        <button className="btn btn-primary full-btn" disabled={busy}>{busy ? <LoaderCircle className="spin" size={17}/> : <>{mode === "login" ? "Sign in" : "Create account"} <ArrowRight size={17}/></>}</button>
-        <div className="auth-switch">{mode === "login" ? "New to Outreach AI?" : "Already have an account?"} <button type="button" onClick={() => {setMode(mode === "login" ? "register" : "login"); setError("");}}>{mode === "login" ? "Create account" : "Sign in"}</button></div>
-        <div className="auth-foot"><ShieldCheck size={14}/> Your resume stays associated with your account.</div>
-      </form>
-    </section>
-    <div className="auth-bottom"><span>© 2026 Outreach AI</span><span>Thoughtful outreach. Real you.</span></div>
-  </main>;
-}
+
 
 function App() {
   const [tokens, setTokenState] = useState(readTokens);
@@ -229,70 +181,8 @@ function App() {
   </div>;
 }
 
-function ResumeLibrary({ resumes, selectedId, setSelectedId, uploadResume, uploading, deleteResume, setDefault }) {
-  return <section className="glass-card library-card"><div className="library-head"><div><div className="section-kicker">YOUR DOCUMENTS</div><h2>Resume library</h2><p>Choose a version for each role, or upload a new one.</p></div><label className="btn btn-primary upload-main">{uploading ? <LoaderCircle className="spin" size={16}/> : <Plus size={16}/>} Add resume<input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden disabled={uploading} onChange={e => {uploadResume(e.target.files?.[0]);e.target.value="";}}/></label></div>
-    {!resumes.length ? <div className="empty-state"><div className="empty-icon"><FileText size={27}/></div><h3>Your library is ready for its first resume.</h3><p>Upload a PDF or DOCX to start creating outreach tailored to your experience.</p><label className="btn btn-primary">{uploading ? "Uploading…" : "Upload your resume"}<input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden onChange={e => {uploadResume(e.target.files?.[0]);e.target.value="";}}/></label></div> :
-      <div className="resume-list">{resumes.map(r => <article className={String(selectedId) === String(r.id) ? "resume-item chosen" : "resume-item"} key={r.id}><div className="resume-file-icon"><FileText size={21}/></div><div className="resume-info"><div className="resume-title-row"><strong>{r.title}</strong>{r.is_default && <span className="default-tag"><Check size={12}/> DEFAULT</span>}</div><span>{r.file_name} <i>·</i> Added {new Date(r.uploaded_at).toLocaleDateString()}</span></div><div className="resume-actions"><button className={String(selectedId) === String(r.id) ? "btn btn-selected" : "btn btn-secondary"} onClick={() => setSelectedId(String(r.id))}>{String(selectedId) === String(r.id) ? <><Check size={14}/> Selected</> : "Select"}</button>{!r.is_default && <button className="icon-btn" title="Set as default" onClick={() => setDefault(r.id)}><CheckCircle2 size={17}/></button>}<button className="icon-btn danger-hover" title="Delete resume" onClick={() => deleteResume(r.id)}><Trash2 size={17}/></button></div></article>)}</div>}
-    <div className="library-note"><ShieldCheck size={15}/> Your resumes are private and only visible to your account.</div>
-  </section>;
-}
 
-function DetailList({ title, items, renderItem, inline = false }) {
-  if (!Array.isArray(items) || !items.length) return null;
-  return <section className={inline ? "candidate-section candidate-section-inline" : "candidate-section"}>
-    <div className="candidate-section-head"><h3>{title}</h3><span>{items.length}</span></div>
-    <div className={inline ? "candidate-chip-list" : "candidate-section-content"}>{items.map((item, index) => inline
-      ? <span className="candidate-chip-item" key={index}>{renderItem(item, index)}</span>
-      : <article className="candidate-detail-item" key={index}>{renderItem(item, index)}</article>)}</div>
-  </section>;
-}
 
-function DetailValue({ label, value }) {
-  if (value === null || value === undefined || value === "") return null;
-  return <div className="candidate-detail-value"><span>{label}</span><strong>{String(value)}</strong></div>;
-}
 
-function renderExperienceItem(item) { return <><div className="candidate-item-heading"><div><h4>{item.role || "Role not specified"}</h4><p>{item.company || "Company not specified"}</p></div><span className="candidate-period">{item.duration || "Dates not specified"}</span></div>{item.responsibilities?.length > 0 && <><b className="candidate-subheading">Responsibilities</b><ul>{item.responsibilities.map((v,i)=><li key={i}>{v}</li>)}</ul></>}{item.achievements?.length > 0 && <><b className="candidate-subheading">Achievements</b><ul>{item.achievements.map((v,i)=><li key={i}>{v}</li>)}</ul></>}</>; }
-
-function ResultPanel({ result, email, setEmail, copyDraft, copied }) {
-  const job = result.job_description_profile || {};
-  const resume = result.resume_profile || {};
-  const contact = resume.contact || {};
-  const update = (key) => e => setEmail(prev => ({ ...prev, [key]: e.target.value }));
-  const contactLinks = [
-    ["LinkedIn", contact.linkedin], ["GitHub", contact.github], ["Portfolio", contact.portfolio]
-  ].filter(([, value]) => value);
-  // Keep every employment entry together. Classification is metadata, not a reason
-  // to move valid work experience into a separate "Other Experience" section.
-  const experiences = Array.isArray(resume.experience) ? resume.experience : [];
-  const hasContact = contact.name || contact.email || contact.phone || contactLinks.length;
-  return <section className="glass-card result-card">
-    <div className="result-head"><div><div className="section-kicker">03 / YOUR FIRST IMPRESSION</div><h2>Your outreach draft</h2><p>Review the complete candidate profile and generated message before copying.</p></div><span className="draft-badge"><span className="pulse-dot"/> DRAFT READY</span></div>
-
-    <section className="candidate-profile">
-      <div className="candidate-profile-title"><div><div className="section-kicker">CANDIDATE PROFILE</div><h2>{contact.name || email?.candidate_name || "Candidate details"}</h2><p>{resume.professional_summary || "No professional summary was detected in this resume."}</p></div></div>
-      <div className="candidate-overview-grid">
-        <div className="candidate-overview-card"><span className="analysis-label"><UserRound size={14}/> TOTAL EXPERIENCE</span><strong>{resume.total_experience_label || "Not available"}</strong><small>{resume.total_experience_months != null ? `${resume.total_experience_months} months combined from all listed work experience (overlapping dates counted once)` : "Could not calculate from explicit resume dates"}</small></div>
-        <div className="candidate-overview-card"><span className="analysis-label"><BriefcaseBusiness size={14}/> TARGET ROLE</span><strong>{job.job_title || "Not detected"}</strong><small>{[job.company_name, job.location].filter(Boolean).join(" · ") || "Company and location not detected"}</small></div>
-      </div>
-
-      {hasContact && <section className="candidate-section"><div className="candidate-section-head"><h3>Contact information</h3></div><div className="candidate-contact-grid">
-        <DetailValue label="Email" value={contact.email}/><DetailValue label="Phone" value={contact.phone}/>
-        {contactLinks.map(([label, value]) => <div className="candidate-detail-value" key={label}><span>{label}</span><a href={value} target="_blank" rel="noreferrer">{value}</a></div>)}
-      </div></section>}
-
-      <DetailList title="Skills" items={resume.skills} inline renderItem={skill => <span className="skill-chip">{skill}</span>}/>
-      <DetailList title="Experience" items={experiences} renderItem={renderExperienceItem}/>
-      <DetailList title="Education" items={resume.education} renderItem={item => <><div className="candidate-item-heading"><div><h4>{[item.degree, item.field_of_study].filter(Boolean).join(" · ") || "Qualification not specified"}</h4><p>{item.institution || "Institution not specified"}</p></div><span className="candidate-period">{[item.start_year, item.end_year || item.graduation_year].filter(Boolean).join(" – ") || "Period not specified"}</span></div>{item.institution_address && <p className="candidate-description">{item.institution_address}</p>}{item.grade && <p className="candidate-description">Grade: {item.grade}</p>}</>}/>
-      <DetailList title="Projects" items={resume.projects} renderItem={item => <><div className="candidate-item-heading"><h4>{item.name || "Project"}</h4></div>{item.description && <p className="candidate-description">{item.description}</p>}{item.technologies?.length > 0 && <div className="chips">{item.technologies.map((v,i)=><span className="skill-chip" key={i}>{v}</span>)}</div>}{item.outcomes?.length > 0 && <ul>{item.outcomes.map((v,i)=><li key={i}>{v}</li>)}</ul>}</>}/>
-      <DetailList title="Certifications" items={resume.certifications} renderItem={item => <span>{item}</span>}/>
-      <DetailList title="Achievements & awards" items={resume.achievements} renderItem={item => <span>{item}</span>}/>
-    </section>
-
-    {!!email?.matched_skills?.length && <div className="skill-match"><span>SKILL ALIGNMENT WITH THIS ROLE</span><div className="chips">{email.matched_skills.map(skill => <span className="skill-chip" key={skill}><Check size={12}/>{skill}</span>)}</div></div>}
-    <div className="email-editor"><div className="editor-top"><span><Mail size={15}/> EMAIL COMPOSER</span><span className="editable-label">EDITABLE DRAFT</span></div><label className="editor-field"><span>SUBJECT</span><input value={email?.subject || ""} onChange={update("subject")}/></label><label className="editor-field"><span>MESSAGE</span><textarea value={[email?.greeting, email?.email_body, email?.closing, email?.candidate_name].filter(Boolean).join("\n\n")} onChange={e => {const parts=e.target.value.split(/\n\s*\n/);setEmail(prev=>({...prev,greeting:parts[0]||"",email_body:parts.slice(1,-2).join("\n\n")||parts[1]||"",closing:parts.length>2?parts[parts.length-2]:"",candidate_name:parts.length>1?parts[parts.length-1]:""}));}} rows={11}/></label><div className="editor-actions"><span><ShieldCheck size={14}/> Nothing is sent from this workspace.</span><button className="btn btn-primary" onClick={copyDraft}>{copied ? <><Check size={16}/> Copied</> : <><Clipboard size={16}/> Copy email</>}</button></div></div>
-    {!!email?.personalization_points?.length && <div className="personalization"><strong><Sparkles size={15}/> Why this message is personal</strong><ul>{email.personalization_points.map((p,i)=><li key={i}>{p}</li>)}</ul></div>}
-  </section>;
-}
 
 export default App;
