@@ -134,9 +134,9 @@ def _extract_role_from_job_description(job_description_text: str) -> str:
 
     text = " ".join(job_description_text.split())
     patterns = (
-        r"\\b(?:job\\s*title|position|role|designation|opening)\\s*[:：-]\\s*([^.;|]{2,100})",
-        r"\\b(?:we are|we're|company is)\\s+(?:currently\\s+)?(?:hiring|seeking|looking for)\\s+(?:an?\\s+)?([^.;|]{2,100}?)(?=\\s+(?:to join|to work|for our|at our|who will)\\b|[.;|]|$)",
-        r"\\b(?:hiring|seeking)\\s+(?:an?\\s+)?([A-Z][A-Za-z0-9 /&+()-]{2,75}?)(?=\\s+(?:to join|to work|for our|at our)\\b|[.;|]|$)",
+        r"\b(?:job\s*title|position|role|designation|opening)\s*[:：-]\s*([^.;|]{2,100})",
+        r"\b(?:we are|we're|company is)\s+(?:currently\s+)?(?:hiring|seeking|looking for)\s+(?:an?\s+)?([^.;|]{2,100}?)(?=\s+(?:to join|to work|for our|at our|who will)\b|[.;|]|$)",
+        r"\b(?:hiring|seeking)\s+(?:an?\s+)?([A-Z][A-Za-z0-9 /&+()-]{2,75}?)(?=\s+(?:to join|to work|for our|at our)\b|[.;|]|$)",
     )
     for pattern in patterns:
         match = re.search(pattern, text, flags=re.IGNORECASE)
@@ -145,8 +145,6 @@ def _extract_role_from_job_description(job_description_text: str) -> str:
             if role and len(role) <= 80:
                 return role
     return ""
-
-
 def _build_email_subject(
     job_profile: JobDescriptionProfile,
     job_description_text: str = "",
