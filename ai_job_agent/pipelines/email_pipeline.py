@@ -52,7 +52,7 @@ HUMAN, JOB-SPECIFIC OUTREACH — THIS IS THE MOST IMPORTANT WRITING REQUIREMENT:
 - Sound warm, confident, respectful, and conversational. Use simple natural language, varied sentence structure, and a genuine tone. Avoid buzzwords, exaggerated praise, robotic phrases, and overconfident claims.
 - Keep the body concise (roughly 100–150 words, excluding greeting and signature) and easy to scan in 2–3 short paragraphs.
 - Include a polite, low-pressure call to action, such as asking whether the recruiter would be open to discussing the role or reviewing the candidate's profile.
-- Make the subject specific and useful: include the role title and, when available, one relevant candidate strength. Avoid clickbait and generic subjects like "Job Application" or "Exciting Opportunity".
+- Make the subject action-oriented and specific: use "Application for [Job Title]" or "Applying for [Job Title]". When the role title is unavailable, use "Application for a Position at [Company]" if the company is known; otherwise use "Application for the Open Position". Avoid vague subjects such as "Professional Opportunity Inquiry" or "Exciting Opportunity".
 - Do not force every resume detail into the email. Relevance and credibility matter more than completeness.
 
 CRITICAL OUTPUT STYLE:
@@ -129,7 +129,10 @@ def _build_email_subject(job_profile: JobDescriptionProfile) -> str:
     """Build a stable, role-focused subject without exposing the candidate's name."""
     role = _clean_email_text(job_profile.job_title or "")
     if not role:
-        return "Professional Opportunity Inquiry"
+        company = _clean_email_text(getattr(job_profile, "company_name", "") or "")
+        if company:
+            return f"Application for a Position at {company[:55].rstrip()}"
+        return "Application for the Open Position"
     # Keep the subject concise while preserving the advertised role title.
     role = role[:72].rstrip(" -|:")
     return f"Application for {role}"
