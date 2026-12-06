@@ -52,7 +52,7 @@ HUMAN, JOB-SPECIFIC OUTREACH — THIS IS THE MOST IMPORTANT WRITING REQUIREMENT:
 - Sound warm, confident, respectful, and conversational. Use simple natural language, varied sentence structure, and a genuine tone. Avoid buzzwords, exaggerated praise, robotic phrases, and overconfident claims.
 - Keep the body concise (roughly 100–150 words, excluding greeting and signature) and easy to scan in 2–3 short paragraphs.
 - Include a polite, low-pressure call to action, such as asking whether the recruiter would be open to discussing the role or reviewing the candidate's profile.
-- Make the subject action-oriented and specific: use "Application for [Job Title]" or "Applying for [Job Title]". When the role title is unavailable, use "Application for a Position at [Company]" if the company is known; otherwise use "Application for the Open Position". Avoid vague subjects such as "Professional Opportunity Inquiry" or "Exciting Opportunity".
+- Make the subject action-oriented and specific: use "Application for [Job Title]" or "Applying for [Job Title]". Always extract and use the advertised position title when it appears anywhere in the job description, including headings such as "Position", "Role", "Job Title", or "We're hiring". Only use a company-based or open-position fallback if no position title can be identified in the job description. Avoid vague subjects such as "Professional Opportunity Inquiry" or "Exciting Opportunity".
 - Do not force every resume detail into the email. Relevance and credibility matter more than completeness.
 
 CRITICAL OUTPUT STYLE:
@@ -125,17 +125,45 @@ def _clean_email_text(value: str) -> str:
     text = re.sub(r"\n{3,}", "\n\n", text)
     return text.strip()
 
-def _build_email_subject(job_profile: JobDescriptionProfile) -> str:
+def _extract_role_from_job_description(job_description_text: str) -> str:
+    """Recover an explicitly labelled or hiring-announcement role if extraction missed it."""
+    import re
+
+    if not job_description_text:
+        return ""
+
+    text = " ".join(job_description_text.split())
+    patterns = (
+        r"\\b(?:job\\s*title|position|role|designation|opening)\\s*[:：-]\\s*([^.;|]{2,100})",
+        r"\\b(?:we are|we're|company is)\\s+(?:currently\\s+)?(?:hiring|seeking|looking for)\\s+(?:an?\\s+)?([^.;|]{2,100}?)(?=\\s+(?:to join|to work|for our|at our|who will)\\b|[.;|]|$)",
+        r"\\b(?:hiring|seeking)\\s+(?:an?\\s+)?([A-Z][A-Za-z0-9 /&+()-]{2,75}?)(?=\\s+(?:to join|to work|for our|at our)\\b|[.;|]|$)",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, text, flags=re.IGNORECASE)
+        if match:
+            role = _clean_email_text(match.group(1)).strip(" -|:,")
+            if role and len(role) <= 80:
+                return role
+    return ""
+
+
+def _build_email_subject(
+    job_profile: JobDescriptionProfile,
+    job_description_text: str = "",
+) -> str:
     """Build a stable, role-focused subject without exposing the candidate's name."""
     role = _clean_email_text(job_profile.job_title or "")
     if not role:
-        company = _clean_email_text(getattr(job_profile, "company_name", "") or "")
-        if company:
-            return f"Application for a Position at {company[:55].rstrip()}"
-        return "Application for the Open Position"
-    # Keep the subject concise while preserving the advertised role title.
-    role = role[:72].rstrip(" -|:")
-    return f"Application for {role}"
+        role = _extract_role_from_job_description(job_description_text)
+    if role:
+        # Keep the subject concise while preserving the advertised role title.
+        role = role[:72].rstrip(" -|:")
+        return f"Application for {role}"
+
+    company = _clean_email_text(getattr(job_profile, "company_name", "") or "")
+    if company:
+        return f"Application for a Position at {company[:55].rstrip()}"
+    return "Application for the Open Position"
 
 
 def _finalize_email(
@@ -144,9 +172,10 @@ def _finalize_email(
     job_profile,
     employer_name: str = "",
     employer_email: str = "",
+    job_description_text: str = "",
 ) -> OutreachEmail:
     """Enforce sender/recipient roles and use only explicitly supplied identities."""
-    email.subject = _build_email_subject(job_profile)
+    email.subject = _build_email_subject(job_profile, job_description_text)
     email.email_body = _clean_email_text(email.email_body)
     email.closing = _clean_email_text(email.closing)
 
@@ -338,6 +367,7 @@ def generate_outreach_email(
         job_profile,
         employer_name=employer_name,
         employer_email=employer_email,
+        job_description_text=job_description_text,
     )
     logger.info("[pipeline] Outreach email draft generated (not sent)")
     log_step_output("Final generated outreach email draft", email.model_dump(mode="json"))
