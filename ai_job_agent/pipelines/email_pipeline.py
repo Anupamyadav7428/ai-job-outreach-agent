@@ -74,7 +74,8 @@ CRITICAL OUTPUT STYLE:
   [LinkedIn URL], [GitHub], or [Recipient Name].
 - If company_name is missing, do not mention a company or write a company placeholder.
 - The greeting must address the employer/recruiter only. Use the explicitly supplied recruiter name or clearly identified contact name from the job description when available; otherwise use exactly "Dear Hiring Team,". Never use the candidate's name in the greeting.
-- Do not repeat the greeting or address the candidate inside email_body; greeting is a separate field.
+- The greeting field is the ONLY place for a salutation. email_body must start with the first substantive sentence and must NOT begin with "Hi", "Hello", "Dear", the recruiter's name, or any repeated greeting.
+- Never include a second greeting inside email_body. For example, if greeting is "Dear Sakshi Gupta,", email_body must begin with the actual message, such as "The Full Stack Developer role caught my attention...".
 - If the candidate's name is missing, leave candidate_name empty. Do not use
   "Candidate", "Your Name", or any other substitute.
 - Do not add LinkedIn, GitHub, portfolio, phone, or other contact links unless
