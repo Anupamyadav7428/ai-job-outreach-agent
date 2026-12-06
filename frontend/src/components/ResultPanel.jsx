@@ -17,6 +17,37 @@ function DetailValue({ label, value }) {
 
 function renderExperienceItem(item) { return <><div className="candidate-item-heading"><div><h4>{item.role || "Role not specified"}</h4><p>{item.company || "Company not specified"}</p></div><span className="candidate-period">{item.duration || "Dates not specified"}</span></div>{item.responsibilities?.length > 0 && <><b className="candidate-subheading">Responsibilities</b><ul>{item.responsibilities.map((v,i)=><li key={i}>{v}</li>)}</ul></>}{item.achievements?.length > 0 && <><b className="candidate-subheading">Achievements</b><ul>{item.achievements.map((v,i)=><li key={i}>{v}</li>)}</ul></>}</>; }
 
+function parseEmailMessage(value) {
+  const paragraphs = String(value || "")
+    .split(/\n\s*\n/)
+    .map(part => part.trim())
+    .filter(Boolean);
+
+  if (!paragraphs.length) {
+    return { greeting: "", email_body: "", closing: "" };
+  }
+
+  const greeting = paragraphs[0];
+  const signoffPattern = /^(?:best regards|kind regards|warm regards|regards|sincerely|respectfully|thank you|thanks|best)[,!]?$/i;
+  const closingIndex = paragraphs.findIndex((paragraph, index) =>
+    index > 0 && signoffPattern.test(paragraph)
+  );
+
+  if (closingIndex === -1) {
+    return {
+      greeting,
+      email_body: paragraphs.slice(1).join("\n\n"),
+      closing: ""
+    };
+  }
+
+  return {
+    greeting,
+    email_body: paragraphs.slice(1, closingIndex).join("\n\n"),
+    closing: paragraphs.slice(closingIndex).join("\n\n")
+  };
+}
+
 function ResultPanel({ result, email, setEmail, copyDraft, copied }) {
   const job = result.job_description_profile || {};
   const resume = result.resume_profile || {};
@@ -53,7 +84,7 @@ function ResultPanel({ result, email, setEmail, copyDraft, copied }) {
     </section>
 
     {!!email?.matched_skills?.length && <div className="skill-match"><span>SKILL ALIGNMENT WITH THIS ROLE</span><div className="chips">{email.matched_skills.map(skill => <span className="skill-chip" key={skill}><Check size={12}/>{skill}</span>)}</div></div>}
-    <div className="email-editor"><div className="editor-top"><span><Mail size={15}/> EMAIL COMPOSER</span><span className="editable-label">EDITABLE DRAFT</span></div><label className="editor-field"><span>SUBJECT</span><input value={email?.subject || ""} onChange={update("subject")}/></label><label className="editor-field"><span>MESSAGE</span><textarea value={[email?.greeting, email?.email_body, email?.closing].filter(Boolean).join("\n\n")} onChange={e => {const parts=e.target.value.split(/\n\s*\n/);setEmail(prev=>({...prev,greeting:parts[0]||"",email_body:parts.slice(1,-1).join("\n\n")||parts[1]||"",closing:parts.length>2?parts.slice(2).join("\n\n"):""}));}} rows={11}/></label><div className="editor-actions"><span><ShieldCheck size={14}/> Nothing is sent from this workspace.</span><button className="btn btn-primary" onClick={copyDraft}>{copied ? <><Check size={16}/> Copied</> : <><Clipboard size={16}/> Copy email</>}</button></div></div>
+    <div className="email-editor"><div className="editor-top"><span><Mail size={15}/> EMAIL COMPOSER</span><span className="editable-label">EDITABLE DRAFT</span></div><label className="editor-field"><span>SUBJECT</span><input value={email?.subject || ""} onChange={update("subject")}/></label><label className="editor-field"><span>MESSAGE</span><textarea value={[email?.greeting, email?.email_body, email?.closing].filter(Boolean).join("\n\n")} onChange={e => {const parsed=parseEmailMessage(e.target.value);setEmail(prev=>({...prev,...parsed}));}} rows={11}/></label><div className="editor-actions"><span><ShieldCheck size={14}/> Nothing is sent from this workspace.</span><button className="btn btn-primary" onClick={copyDraft}>{copied ? <><Check size={16}/> Copied</> : <><Clipboard size={16}/> Copy email</>}</button></div></div>
     {!!email?.personalization_points?.length && <div className="personalization"><strong><Sparkles size={15}/> Why this message is personal</strong><ul>{email.personalization_points.map((p,i)=><li key={i}>{p}</li>)}</ul></div>}
   </section>;
 }
