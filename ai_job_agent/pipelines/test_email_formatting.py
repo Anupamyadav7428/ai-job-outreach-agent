@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 from unittest import TestCase
 
-from ai_job_agent.pipelines.email_pipeline import _build_email_subject
+from ai_job_agent.pipelines.email_pipeline import (\n    _build_email_subject,\n    _extract_role_from_job_description,\n)
 
 
 class EmailSubjectTests(TestCase):
@@ -58,6 +58,17 @@ class EmailSubjectTests(TestCase):
                 "We are hiring a Machine Learning Engineer to join our team.",
             ),
             "Application for Machine Learning Engineer Position",
+        )
+
+    def test_extracts_exact_role_without_replacing_it_with_a_skill(self):
+        description = (
+            "Software Development Engineer position at Zimong. "
+            "Required skills: Java, Spring Boot, Angular."
+        )
+
+        self.assertEqual(
+            _extract_role_from_job_description(description),
+            "Software Development Engineer",
         )
 
     def test_subject_recovers_exact_role_from_application_sentence(self):
