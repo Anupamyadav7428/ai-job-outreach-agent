@@ -15,6 +15,10 @@ function readTokens() {
 function saveTokens(tokens) { localStorage.setItem("outreach_tokens", JSON.stringify(tokens)); }
 function clearTokens() { localStorage.removeItem("outreach_tokens"); }
 
+function draftStorageKey(email) {
+  return email ? `outreach_last_generated_draft:${email.trim().toLowerCase()}` : null;
+}
+
 async function api(path, options = {}, retry = true) {
   const tokens = readTokens();
   const headers = new Headers(options.headers || {});
@@ -115,6 +119,39 @@ function App() {
   const [mobileNav, setMobileNav] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // Restore the latest generated draft for this account after a page refresh.
+  useEffect(() => {
+    const key = draftStorageKey(user?.email);
+    if (!key) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(key) || "null");
+      if (!saved?.result) return;
+      setResult(saved.result);
+      setEditedEmail(saved.editedEmail || saved.result.email || null);
+      setJobDescription(saved.jobDescription || "");
+      setRecipientEmail(saved.recipientEmail || "");
+    } catch {
+      localStorage.removeItem(key);
+    }
+  }, [user?.email]);
+
+  // Persist the generated profile and the user's edited email draft.
+  useEffect(() => {
+    const key = draftStorageKey(user?.email);
+    if (!key || !result) return;
+    try {
+      localStorage.setItem(key, JSON.stringify({
+        result,
+        editedEmail: editedEmail || result.email || null,
+        jobDescription,
+        recipientEmail,
+        savedAt: new Date().toISOString()
+      }));
+    } catch (storageError) {
+      console.error("Unable to persist the generated outreach draft:", storageError);
+    }
+  }, [user?.email, result, editedEmail, jobDescription, recipientEmail]);
+
   useEffect(() => {
     const handler = () => { clearTokens(); setTokenState(null); setUser(null); };
     window.addEventListener("outreach:unauthorized", handler);
@@ -148,7 +185,7 @@ function App() {
   async function deleteResume(id) {
     if (!window.confirm("Delete this saved resume? This cannot be undone.")) return;
     setError("");
-    try { await api(`/resumes/${id}/`, { method: "DELETE" }); if (String(selectedId) === String(id)) setResult(null); await loadWorkspace(); setNotice("Resume deleted."); }
+    try { await api(`/resumes/${id}/`, { method: "DELETE" }); if (String(selectedId) === String(id)) { setResult(null); setEditedEmail(null); const key = draftStorageKey(user?.email); if (key) localStorage.removeItem(key); } await loadWorkspace(); setNotice("Resume deleted."); }
     catch (err) { setError(err.message); }
   }
   async function setDefault(id) {
@@ -159,6 +196,9 @@ function App() {
     if (!selectedId) { setError("Upload or select a resume first."); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail.trim())) { setError("Enter a valid HR or recruiter email address."); return; }
     if (jobDescription.trim().length < 30) { setError("Add a job description with at least 30 characters."); return; }
+    // A new generation request replaces the previous saved draft.
+    const savedDraftKey = draftStorageKey(user?.email);
+    if (savedDraftKey) localStorage.removeItem(savedDraftKey);
     setLoading(true); setError(""); setNotice(""); setResult(null); setEditedEmail(null);
     try {
       const data = await api(`/resumes/${selectedId}/generate-email/`, { method: "POST", body: JSON.stringify({ job_description: jobDescription.trim(), employer_email: recipientEmail.trim() }) });
