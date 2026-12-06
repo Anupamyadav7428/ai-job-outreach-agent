@@ -10,7 +10,7 @@ class EmailSubjectTests(TestCase):
 
         self.assertEqual(
             _build_email_subject(job),
-            "Application for Python Backend Developer",
+            "Application for Python Backend Developer Position",
         )
 
     def test_subject_does_not_include_candidate_name(self):
@@ -20,7 +20,7 @@ class EmailSubjectTests(TestCase):
         subject = _build_email_subject(job)
 
         self.assertNotIn(candidate_name.lower(), subject.lower())
-        self.assertEqual(subject, "Application for AI Developer")
+        self.assertEqual(subject, "Application for AI Developer Position")
 
     def test_subject_has_application_fallback_when_role_is_missing(self):
         job = SimpleNamespace(job_title=None, company_name=None)
@@ -46,7 +46,7 @@ class EmailSubjectTests(TestCase):
                 job,
                 "Position: Senior Python Backend Developer\nResponsibilities: Build APIs",
             ),
-            "Application for Senior Python Backend Developer",
+            "Application for Senior Python Backend Developer Position",
         )
 
     def test_subject_recovers_role_from_hiring_sentence(self):
@@ -57,7 +57,7 @@ class EmailSubjectTests(TestCase):
                 job,
                 "We are hiring a Machine Learning Engineer to join our team.",
             ),
-            "Application for Machine Learning Engineer",
+            "Application for Machine Learning Engineer Position",
         )
 
     def test_subject_is_single_line_and_trimmed(self):
@@ -65,5 +65,5 @@ class EmailSubjectTests(TestCase):
 
         self.assertEqual(
             _build_email_subject(job),
-            "Application for Java Developer",
+            "Application for Java Developer Position",
         )
