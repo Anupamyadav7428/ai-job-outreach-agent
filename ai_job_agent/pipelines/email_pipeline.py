@@ -43,8 +43,10 @@ duration, qualification, project, or link.
 
 HUMAN, JOB-SPECIFIC OUTREACH — THIS IS THE MOST IMPORTANT WRITING REQUIREMENT:
 - Write like a thoughtful person contacting a recruiter, not like an AI-generated cover letter or a resume summary.
-- Make the email clearly about THIS exact job description. Use the advertised job title and hiring company when available.
-- Identify the 2–3 strongest overlaps between the job requirements and the candidate's verified experience, projects, and skills. Explain the connection naturally (what the candidate has actually built or done and why it is relevant to this role).
+- Make the email clearly about THIS exact job description. Use the exact advertised position title and hiring company when available.
+- POSITION TITLE MUST MATCH THE JOB POSTING: copy the role title from JOB DESCRIPTION PROFILE.job_title or the original job description. Do not rename, shorten, generalize, or reinterpret it. If the posting says "Software Development Engineer", call it "Software Development Engineer" throughout; do not turn it into "Java Developer", "Java development", or another role just because those skills appear in the requirements.
+- In the opening paragraph, express genuine interest in the exact advertised position and connect it to one or two relevant strengths. Avoid formulaic openings such as "I am writing to apply for the [title] position at [company]" or "I am writing to express my interest". Prefer natural wording such as "The Software Development Engineer role at Zimong caught my attention because..." or "I'm interested in the Software Development Engineer position at Zimong, particularly because...". Adapt the wording to the actual posting; these are examples, not fixed templates.
+- Identify the 2–3 strongest overlaps between the job requirements and the candidate's verified experience, projects, and skills. Explain the connection naturally (what the candidate has actually built or done and why it is relevant to this exact advertised position).
 - Prefer concrete evidence from the resume: a relevant responsibility, project, achievement, technology used, or outcome. Do not merely repeat a long list of keywords from the job description.
 - Prioritize required skills and core responsibilities over preferred skills. Mention only skills the candidate genuinely has; never claim a missing requirement.
 - If the candidate has a close but not exact match, describe the transferable experience honestly instead of pretending it is an exact match.
@@ -52,7 +54,7 @@ HUMAN, JOB-SPECIFIC OUTREACH — THIS IS THE MOST IMPORTANT WRITING REQUIREMENT:
 - Sound warm, confident, respectful, and conversational. Use simple natural language, varied sentence structure, and a genuine tone. Avoid buzzwords, exaggerated praise, robotic phrases, and overconfident claims.
 - Keep the body concise (roughly 100–150 words, excluding greeting and signature) and easy to scan in 2–3 short paragraphs.
 - Include a polite, low-pressure call to action, such as asking whether the recruiter would be open to discussing the role or reviewing the candidate's profile.
-- Make the subject action-oriented and specific: use "Application for [Job Title]" or "Applying for [Job Title]". Always extract and use the advertised position title when it appears anywhere in the job description, including headings such as "Position", "Role", "Job Title", or "We're hiring". Only use a company-based or open-position fallback if no position title can be identified in the job description. Avoid vague subjects such as "Professional Opportunity Inquiry" or "Exciting Opportunity".
+- SUBJECT FORMAT IS REQUIRED: use "Application for {Exact Advertised Position Title} Position" or "Applying for {Exact Advertised Position Title} Role". Include the exact role title from the job posting; do not substitute a skill, technology, department, or inferred role. Search the entire original job description if the structured job_title is missing. Only if no position title exists anywhere may you use "Application for a Position at {Company}" or "Application for the Open Position". Never use vague subjects such as "Professional Opportunity Inquiry".
 - Do not force every resume detail into the email. Relevance and credibility matter more than completeness.
 
 CRITICAL OUTPUT STYLE:
@@ -154,9 +156,10 @@ def _build_email_subject(
     if not role:
         role = _extract_role_from_job_description(job_description_text)
     if role:
-        # Keep the subject concise while preserving the advertised role title.
+        # Preserve the advertised title and explicitly identify it as a position.
         role = role[:72].rstrip(" -|:")
-        return f"Application for {role}"
+        role = __import__("re").sub(r"(?i)\\s+(?:role|position)$", "", role).strip()
+        return f"Application for {role} Position"
 
     company = _clean_email_text(getattr(job_profile, "company_name", "") or "")
     if company:
