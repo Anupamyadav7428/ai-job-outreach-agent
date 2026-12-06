@@ -1,7 +1,10 @@
 from types import SimpleNamespace
 from unittest import TestCase
 
-from ai_job_agent.pipelines.email_pipeline import (\n    _build_email_subject,\n    _extract_role_from_job_description,\n)
+from ai_job_agent.pipelines.email_pipeline import (
+    _build_email_subject,
+    _extract_role_from_job_description,
+)
 
 
 class EmailSubjectTests(TestCase):
