@@ -132,11 +132,11 @@ def _extract_role_from_job_description(job_description_text: str) -> str:
     if not job_description_text:
         return ""
 
-    text = " ".join(job_description_text.split())
+    text = job_description_text.strip()
     patterns = (
-        r"\b(?:job\s*title|position|role|designation|opening)\s*[:：-]\s*([^.;|]{2,100})",
-        r"\b(?:we are|we're|company is)\s+(?:currently\s+)?(?:hiring|seeking|looking for)\s+(?:an?\s+)?([^.;|]{2,100}?)(?=\s+(?:to join|to work|for our|at our|who will)\b|[.;|]|$)",
-        r"\b(?:hiring|seeking)\s+(?:an?\s+)?([A-Z][A-Za-z0-9 /&+()-]{2,75}?)(?=\s+(?:to join|to work|for our|at our)\b|[.;|]|$)",
+        r"(?im)^\s*(?:job\s*title|position|role|designation|opening)\s*[:：-]\s*([^\r\n.;|]{2,100})",
+        r"\b(?:we are|we're|company is)\s+(?:currently\s+)?(?:hiring|seeking|looking for)\s+(?:an?\s+)?([^.;|\r\n]{2,100}?)(?=\s+(?:to join|to work|for our|at our|who will)\b|[.;|\r\n]|$)",
+        r"\b(?:hiring|seeking)\s+(?:an?\s+)?([A-Z][A-Za-z0-9 /&+()-]{2,75}?)(?=\s+(?:to join|to work|for our|at our)\b|[.;|\r\n]|$)",
     )
     for pattern in patterns:
         match = re.search(pattern, text, flags=re.IGNORECASE)
