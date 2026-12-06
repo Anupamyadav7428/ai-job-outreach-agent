@@ -5,7 +5,7 @@ import { ResumeLibrary } from "./components/ResumeLibrary.jsx";
 import { ResultPanel } from "./components/ResultPanel.jsx";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowUpRight, BriefcaseBusiness, CheckCircle2, ChevronDown, CircleHelp,
+  ArrowRight, ArrowUpRight, BriefcaseBusiness, CheckCircle2, ChevronDown, CircleHelp,
   CloudUpload, FileText, LayoutDashboard, LoaderCircle, LogOut, Mail, Menu,
   Plus, RefreshCw, ShieldCheck, Sparkles, X, Zap, WandSparkles
 } from "lucide-react";
