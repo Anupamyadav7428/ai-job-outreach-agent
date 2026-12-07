@@ -177,9 +177,9 @@ The generation prompt receives:
 
 The LLM produces a Pydantic-validated email draft. The application then normalizes the subject, greeting, sender/recipient details, and signature before returning the result.
 
-### 6. LangGraph workflow orchestration
+### 6. Workflow orchestration and LangGraph
 
-LangGraph is included in the AI stack for graph-based orchestration of multi-step AI workflows. The pipeline is organized around distinct resume-processing, job-description extraction, retrieval, and email-generation stages so that workflow steps can be composed and extended independently.
+LangGraph is included in the project's Python dependencies for graph-based AI workflow orchestration. The currently implemented resume-to-email execution path is composed from modular pipeline functions: resume processing and job-description extraction run concurrently, followed by retrieval and structured email generation. This modular design provides clear stages that can be migrated into LangGraph nodes and conditional edges as the workflow grows. The current implementation should therefore be understood as a modular RAG pipeline, with LangGraph available in the stack for graph orchestration rather than claiming that every stage already runs inside a LangGraph StateGraph.
 
 ## Technology stack
 
@@ -188,7 +188,7 @@ LangGraph is included in the AI stack for graph-based orchestration of multi-ste
 | Frontend | React.js, Vite, JavaScript, Lucide React |
 | Backend | Python, Django, Django REST Framework |
 | Authentication | JWT, Simple JWT, token refresh and blacklist |
-| AI orchestration | LangChain, LangGraph |
+| AI framework / orchestration | LangChain; LangGraph dependency for graph-based workflow extension |
 | LLM integration | Ollama, LangChain Ollama |
 | Language models | Configurable Ollama chat model; default `qwen3.5:4b` |
 | Embeddings | Ollama Embeddings; default `nomic-embed-text` |
@@ -511,7 +511,7 @@ An optional OpenAI dependency and configuration are present in the project for p
 
 Potential areas for continued development:
 
-- Expand graph-based LangGraph orchestration for conditional and resumable AI workflows.
+- Move the current modular AI pipeline into a LangGraph StateGraph with conditional routing and resumable workflow state.
 - Add a dedicated vector database such as pgvector or another vector store when retrieval scale requires it.
 - Add evaluation datasets for retrieval relevance and generated-email quality.
 - Add asynchronous processing for large documents and long-running generation tasks.
